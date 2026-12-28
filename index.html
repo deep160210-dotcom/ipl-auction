@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0}</style>
+<title>Friends Auction Room</title>
+<meta name="claude:search" content="Cricket player auction game for friends with IPL and Gindodiya Premier League modes. Pick teams, bid against a countdown timer, pass, re-auction unsold players, and compare team ratings afterwards.">
+<style>
+/* layout: one phone column, sticky bid controls */
+:root{--bg:#f4f0fb;--card:#fff;--fg:#1d1238;--mut:#6a5f86;--line:#ddd3ef;--acc:#6a2fd0;--acc2:#c02672;--on:#fff;--gold:#8f5600;--bad:#b3261e;--good:#0f7a52;--disp:'Barlow Condensed',sans-serif}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#130b26;--card:#1f1438;--fg:#f4eeff;--mut:#b3a6d1;--line:#392a5e;--acc:#b490ff;--acc2:#ff7ab6;--on:#160b2c;--gold:#ffc857;--bad:#ff8a80;--good:#5fe0ac;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#130b26;--card:#1f1438;--fg:#f4eeff;--mut:#b3a6d1;--line:#392a5e;--acc:#b490ff;--acc2:#ff7ab6;--on:#160b2c;--gold:#ffc857;--bad:#ff8a80;--good:#5fe0ac;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:15px/1.45 Inter,system-ui,sans-serif}
+#app{max-width:620px;margin:auto;padding-block:16px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--disp);margin:0 0 8px;line-height:1.1}h1{font-size:34px}h2{font-size:24px}h3{font-size:19px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
+button,input,select{font:inherit;color:inherit;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:9px 12px;max-width:100%}
+button{cursor:pointer;font-weight:600}button:disabled{opacity:.35;cursor:default}
+.p{background:linear-gradient(120deg,var(--acc),var(--acc2));color:var(--on);border-color:transparent}
+.hero{background:linear-gradient(135deg,var(--tc,#4b1fa8),#170a33 80%);color:#fff;border:0}.hero .m{color:#ded4f5}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px}.tabs button{white-space:nowrap;padding:7px 12px;border-radius:20px}
+.alert{background:var(--gold);color:var(--card);font-weight:600}
+textarea{font:inherit;width:100%;box-sizing:border-box;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.grow{flex:1;min-width:0}
+.m{color:var(--mut);font-size:13px}.bad{color:var(--bad)}.good{color:var(--good)}
+label{display:block;font-size:13px;color:var(--mut);margin:8px 0 3px}label input,label select{width:100%;box-sizing:border-box;color:var(--fg)}
+.big{font:700 40px var(--disp);color:var(--gold);font-variant-numeric:tabular-nums}
+.name{font:700 34px var(--disp)}
+.tm{font:700 56px var(--disp);text-align:right;font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;margin:8px 0}
+.stats b{display:block;font:700 24px var(--disp)}
+.list{max-height:320px;overflow:auto}.list label{display:flex;gap:8px;margin:0;padding:4px 0;color:var(--fg);align-items:center}.list label input{width:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}td:first-child,th:first-child{text-align:left}
+.scroll{overflow-x:auto}
+.pop{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}.pop .card{width:100%;max-width:420px;max-height:85vh;overflow:auto}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;600&display=swap">
+</head>
+<body>
+<div id="app"></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+const FIREBASE_CONFIG = {apiKey:"AIzaSyBz0s-jQj1-uyX6DgDaVT3Wgp7nTl-jCZg",authDomain:"ipl-auction-game-79d5e.firebaseapp.com",databaseURL:"https://ipl-auction-game-79d5e-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"ipl-auction-game-79d5e",storageBucket:"ipl-auction-game-79d5e.firebasestorage.app",messagingSenderId:"359538673650",appId:"1:359538673650:web:75c9963b2a2edb24c34d6b"};
+(()=>{if(!FIREBASE_CONFIG||!window.firebase)return;
+const ready=(async()=>{firebase.initializeApp(FIREBASE_CONFIG);const c=await firebase.auth().signInAnonymously();return c.user.uid})();
+const r=p=>firebase.database().ref(p);
+const snap=(id,v)=>({id,exists:v!=null,data:()=>v==null?undefined:JSON.parse(v)});
+const doc=p=>({set:d=>r(p+'/_v').set(JSON.stringify(d)),delete:()=>r(p).remove(),
+ onSnapshot:(f,err)=>{const x=r(p+'/_v'),h=s=>f(snap(p.split('/').pop(),s.val()));x.on('value',h,err);return()=>x.off('value',h)}});
+const list=s=>{const docs=[];s.forEach(c=>{const v=c.child('_v').val();if(v!=null)docs.push(snap(c.key,v))});return {docs}};
+const db={doc,clear:p=>r(p).remove(),collection:p=>({doc:id=>doc(p+'/'+id),get:async()=>list(await r(p).once('value')),
+ onSnapshot:(f,err)=>{const x=r(p),h=s=>f(list(s));x.on('value',h,err);return()=>x.off('value',h)}})};
+window.claude={use:async n=>{const uid=await ready;return n==='db'?db:n==='user'?{id:async()=>uid}:null}};
+})();
+</script>
+<script>
+/*DATA*/
+const TEAMS={CSK:'Chennai Super Kings',DC:'Delhi Capitals',GT:'Gujarat Titans',KKR:'Kolkata Knight Riders',LSG:'Lucknow Super Giants',MI:'Mumbai Indians',PBKS:'Punjab Kings',RR:'Rajasthan Royals',RCB:'Royal Challengers Bengaluru',SRH:'Sunrisers Hyderabad'};
+/* Name:role:pos:bat:bowl:field   role b=batter w=keeper a=all-rounder s=pacer p=spinner ; pos 1 top 2 middle 3 lower */
+const SQUADS={
+CSK:"Ruturaj Gaikwad:b:1:86:10:84,Sanju Samson:w:1:90:5:84,Kartik Sharma:w:2:76:5:74,Shivam Dube:a:2:84:45:65,Noor Ahmad:p:3:20:86:74,Rahul Chahar:p:3:30:76:74,Samant Jakhar:b:2:58:30:68,Anshul Kamboj:s:3:38:82:72,Tushar Deshpande:s:3:20:74:68,Avesh Khan:s:3:22:77:68,Jack Edwards:a:2:65:66:72,Dewald Brevis:b:2:81:30:86,Gurjapneet Singh:s:3:15:68:60,Akeal Hosein:p:3:40:80:72,Nathan Smith:a:3:52:70:72,Jamie Overton:a:3:74:73:76,Sarfaraz Khan:b:2:77:15:68,Nitish Rana:b:2:76:35:70,Mukesh Choudhary:s:3:12:68:60,Ramakrishna Ghosh:a:3:52:58:65,Shreyas Gopal:p:3:40:70:68,Daksh Kamra:a:3:50:52:65,Ayush Mhatre:b:1:80:25:72,Urvil Patel:w:1:78:5:70,Prashant Veer:a:3:66:66:74",
+DC:"Sonny Baker:s:3:15:72:66,Axar Patel:a:2:78:85:86,Rishabh Pant:w:2:85:5:82,KL Rahul:w:1:92:5:84,Tristan Stubbs:b:2:80:25:92,Auqib Nabi:s:3:45:72:68,Mukesh Kumar:s:3:12:77:66,Paul Walter:a:2:68:64:72,Mahli Beardman:s:3:15:66:66,Ashutosh Sharma:b:3:79:20:70,Kyle Jamieson:s:3:48:78:68,David Miller:b:3:83:5:80,Lungi Ngidi:s:3:12:81:66,Sukhdeep Singh Bajwa:s:3:12:58:60,Jaydev Unadkat:s:3:25:73:66,Sameer Rizvi:b:2:75:15:70,Prithvi Shaw:b:1:74:10:62,Vipraj Nigam:a:3:62:72:74,Zeeshan Ansari:p:3:12:68:62,Madhav Tiwari:a:3:54:58:66,Ashwin Hebbar:b:1:58:10:68,Sahil Parakh:b:1:62:10:66,Vivek Shelar:b:2:52:25:66,Aryaman Singh:b:2:52:15:66,Tripurana Vijay:p:3:35:62:66",
+GT:"Shubman Gill:b:1:95:8:88,Sai Sudharsan:b:1:93:12:82,Jos Buttler:w:1:90:5:85,Rashid Khan:p:3:65:90:90,Washington Sundar:a:2:78:80:80,Anuj Rawat:w:2:62:5:74,Rahul Tewatia:a:3:76:48:74,Glenn Phillips:a:2:78:55:96,Jayant Yadav:p:3:42:68:68,Manav Suthar:p:3:35:72:68,Kumar Kushagra:w:2:62:5:72,Nishant Sindhu:a:2:65:62:72,Mohammed Siraj:s:3:15:85:76,Kagiso Rabada:s:3:35:92:78,Sai Kishore:p:3:28:78:70,Prasidh Krishna:s:3:12:82:66,Arshad Khan:a:3:55:68:68,Ashok Sharma:s:3:15:72:64,Jason Holder:a:3:68:84:80,Tom Banton:w:1:74:5:74,Harshal Patel:s:3:48:80:72,Suryansh Shedge:a:3:73:50:76,Anrich Nortje:s:3:14:79:68,Kounain Quraishi:a:3:48:52:64,Yash Rathod:b:2:55:12:66",
+KKR:"Cameron Green:a:2:82:75:86,Rinku Singh:b:3:83:15:92,Sunil Narine:a:1:76:91:68,Varun Chakaravarthy:p:3:8:89:55,Harshit Rana:s:3:40:80:70,Ramandeep Singh:a:3:66:45:92,Angkrish Raghuvanshi:b:2:80:15:76,Vaibhav Arora:s:3:15:76:64,Rovman Powell:b:3:76:20:80,Finn Allen:w:1:85:5:76,Tim Seifert:w:1:78:5:74,Manish Pandey:b:2:68:10:82,Anukul Roy:a:3:56:68:80,Kartik Tyagi:s:3:14:80:66,Prashant Solanki:p:3:10:68:58,Sarthak Ranjan:b:1:58:10:66,Saurabh Dubey:s:3:12:64:60,Ben Stokes:a:2:82:78:90,Dan Lawrence:a:2:70:45:74,Nehal Wadhera:b:2:74:20:74,Rahul Tripathi:b:1:70:5:82,Sairaj Patil:a:3:55:55:66,Shamar Joseph:s:3:25:75:66,Yudhvir Singh:s:3:35:68:66,Onkar Tarmale:s:3:12:58:60",
+LSG:"Nicholas Pooran:w:2:88:12:86,Kuldeep Yadav:p:3:25:90:68,Mayank Yadav:s:3:8:80:60,Josh Inglis:w:1:84:5:84,Abdul Samad:b:3:72:30:72,Ayush Badoni:b:2:77:38:76,Mohsin Khan:s:3:12:78:62,Mukul Choudhary:w:3:71:5:72,Shahbaz Ahmed:a:2:65:70:74,Sam Curran:a:2:77:78:80,Akshat Raghuwanshi:b:2:62:15:68,Aiden Markram:b:1:83:45:90,Digvesh Rathi:p:3:8:76:62,Prince Yadav:s:3:14:80:68,Akash Singh:s:3:10:70:60,Arjun Tendulkar:a:3:42:66:62,Arshin Kulkarni:a:1:62:50:66,Siddharth Joon:a:3:50:50:64,Uday Saharan:b:2:58:10:68,Deepak Chahar:s:3:45:79:66,Spencer Johnson:s:3:15:76:64,Raj Limbani:s:3:25:66:64,Dushmantha Chameera:s:3:20:76:72,Rohan Rana:b:2:52:20:66,Emanjot Singh Chahal:a:3:50:54:64",
+MI:"Rohit Sharma:b:1:89:10:76,Suryakumar Yadav:b:2:90:10:86,Jasprit Bumrah:s:3:15:98:76,Arshdeep Singh:s:3:18:89:70,Tilak Varma:b:2:86:30:86,Quinton de Kock:w:1:85:5:84,Ryan Rickelton:w:1:87:5:78,Will Jacks:a:2:80:68:76,Mitchell Santner:p:3:55:86:86,Naman Dhir:a:2:78:40:82,Shardul Thakur:a:3:60:73:70,Sherfane Rutherford:b:3:78:30:74,Corbin Bosch:a:3:64:74:80,Raj Angad Bawa:a:3:55:58:68,Ashwani Kumar:s:3:10:72:62,Raghu Sharma:p:3:10:65:58,Matheesha Pathirana:s:3:8:83:62,Jhathavedh Subramanyan:p:3:20:58:62,Rahul Kumar:b:2:55:20:64,Divyansh Joshi:b:2:52:15:64,Krish Bhagat:s:3:25:60:62,SDNV Prasad:p:3:20:58:62,Kartik Yadav:a:3:48:52:64,Navpreet Singh:s:3:15:58:60",
+PBKS:"Shreyas Iyer:b:2:92:8:82,Yuzvendra Chahal:p:3:10:87:52,Hardik Pandya:a:2:84:80:88,Marcus Stoinis:a:2:81:66:78,Prabhsimran Singh:w:1:86:5:76,Shashank Singh:b:3:80:30:76,Priyansh Arya:b:1:85:15:72,Harpreet Brar:p:3:42:77:76,Azmatullah Omarzai:a:2:74:76:74,Xavier Bartlett:s:3:35:75:74,Ben Dwarshuis:s:3:40:74:76,Cooper Connolly:a:2:84:55:80,Vishnu Vinod:w:2:66:5:70,Vyshak Vijaykumar:s:3:20:74:66,Yash Thakur:s:3:14:72:62,Musheer Khan:a:2:66:55:68,Harnoor Pannu:b:1:58:10:66,Gurnoor Brar:s:3:20:66:66,Trent Boult:s:3:15:87:78,Akash Deep:s:3:30:78:66,Tejasvi Dahiya:w:3:60:5:68,Kartik Chadha:b:2:52:15:64,Aman Khan:a:3:54:55:68,Richard Gleeson:s:3:8:73:58,Nikhil Chaudhary:a:3:65:52:74",
+RR:"Ravindra Jadeja:a:2:80:84:97,Riyan Parag:a:2:81:55:84,Dhruv Jurel:w:2:84:5:86,Jofra Archer:s:3:45:92:82,Yashasvi Jaiswal:b:1:89:20:82,Ravi Bishnoi:p:3:12:82:82,Mohammed Shami:s:3:25:86:62,Sandeep Sharma:s:3:12:78:62,Vaibhav Sooryavanshi:b:1:97:15:72,Donovan Ferreira:w:3:81:30:84,Lhuan-dre Pretorius:w:1:74:5:74,Nandre Burger:s:3:14:77:66,Dasun Shanaka:a:3:68:58:72,Manimaran Siddharth:p:3:14:68:62,Shubham Dubey:b:3:66:10:68,Sushant Mishra:s:3:10:64:60,Aman Rao Perala:b:1:60:10:66,Brijesh Sharma:s:3:14:68:62,Yash Raj Punja:p:3:14:68:64,Nahid Rana:s:3:8:77:62,James Coles:a:2:68:62:76,Vikalp Tiwari:s:3:10:56:60,JJ Basson:s:3:25:62:64,Kodimela Himateja:a:2:52:45:64,Pukhraj Mann:b:2:52:15:64",
+RCB:"Virat Kohli:b:1:96:10:94,Rajat Patidar:b:2:89:15:78,Phil Salt:w:1:86:5:88,Josh Hazlewood:s:3:14:90:68,Venkatesh Iyer:a:2:80:40:72,Krunal Pandya:a:2:74:80:80,Bhuvneshwar Kumar:s:3:35:93:70,Jitesh Sharma:w:3:74:5:80,Tim David:b:3:85:20:90,Romario Shepherd:a:3:75:66:74,Devdutt Padikkal:b:1:85:5:80,Yash Dayal:s:3:14:75:62,Rasikh Salam Dar:s:3:18:81:66,Suyash Sharma:p:3:8:76:58,Jacob Duffy:s:3:14:79:66,Nuwan Thushara:s:3:8:75:58,Jordan Cox:w:2:72:5:76,Abhinandan Singh:s:3:14:62:62,Kanishk Chouhan:a:3:50:58:68,Vicky Ostwal:p:3:20:66:64,Tom Curran:a:3:55:71:76,Shahrukh Khan:b:3:68:25:72,Manvanth Kumar:s:3:20:58:62,Badal Rawat:b:2:52:20:64,Pratyush Kumar:b:2:52:15:64",
+SRH:"Pat Cummins:s:3:60:87:84,Heinrich Klaasen:w:2:94:5:82,Abhishek Sharma:a:1:93:52:76,Ishan Kishan:w:1:90:5:82,Nitish Kumar Reddy:a:2:80:65:82,T Natarajan:s:3:8:78:58,Khaleel Ahmed:s:3:10:79:62,Nathan Ellis:s:3:25:82:76,Brydon Carse:s:3:42:76:70,Eshan Malinga:s:3:12:83:68,Aniket Verma:b:3:72:15:76,Smaran Ravichandran:b:2:66:15:72,Harsh Dubey:a:3:52:72:70,Shivang Kumar:a:3:56:64:66,Salil Arora:w:3:74:5:70,Sakib Hussain:s:3:10:79:62,Praful Hinge:s:3:12:68:60,Krains Fuletra:p:3:15:62:60,Bailapudi Yeswanth:b:2:52:20:64,Shai Hope:w:1:81:5:80,Ravi Singh:w:3:58:5:68,Abishek Porel:w:1:72:5:74,Shimron Hetmyer:b:3:78:5:80,Rachin Ravindra:a:1:80:60:80,Abhilash Shetty:s:3:12:58:60"};
+/* IPL 2026 batting: name|innings|runs|strike rate */
+const BAT="Vaibhav Sooryavanshi|16|776|237.3;Shubman Gill|16|732|163.0;Sai Sudharsan|17|722|158.0;Virat Kohli|16|675|165.9;Heinrich Klaasen|15|624|160.0;Ishan Kishan|15|602|182.4;KL Rahul|14|593|174.4;Abhishek Sharma|15|563|204.7;Jos Buttler|17|526|152.5;Dhruv Jurel|16|515|154.7;Prabhsimran Singh|13|510|168.9;Rajat Patidar|14|501|192.7;Shreyas Iyer|13|498|168.8;Cooper Connolly|13|491|163.1;Sanju Samson|14|477|165.6;Devdutt Padikkal|15|464|168.7;Ryan Rickelton|12|448|186.7;Yashasvi Jaiswal|16|427|152.5;Angkrish Raghuvanshi|12|422|146.5;Washington Sundar|16|377|150.2;Priyansh Arya|13|364|211.6;Tilak Varma|14|359|145.9;Finn Allen|11|349|214.1;Ruturaj Gaikwad|14|337|123.4;Cameron Green|14|322|145.7;Naman Dhir|14|318|147.2;Donovan Ferreira|13|317|179.1;Rishabh Pant|13|312|138.1;Riyan Parag|14|309|157.7;Tim David|15|305|188.3;Nitish Kumar Reddy|13|302|171.6;Kartik Sharma|11|295|136.6;Rinku Singh|11|295|149.0;Rohit Sharma|9|283|157.2;Tristan Stubbs|13|275|127.3;Shivam Dube|12|270|158.8;Suryakumar Yadav|13|270|147.5;Ravindra Jadeja|11|266|135.0;Josh Inglis|5|266|186.0;Sameer Rizvi|9|252|147.4;Nicholas Pooran|14|234|127.9;Aiden Markram|11|231|138.3;Krunal Pandya|9|226|145.8;Nitish Rana|9|225|151.0;Marcus Stoinis|9|216|180.0;Ayush Badoni|10|215|152.5;David Miller|10|211|154.0;Venkatesh Iyer|6|209|186.6;Hardik Pandya|10|206|138.3;Phil Salt|6|202|168.3;Ayush Mhatre|6|201|177.9;Rovman Powell|7|190|134.8;Rahul Tewatia|15|190|143.9;Axar Patel|11|173|131.1;Ashutosh Sharma|8|171|181.9;Mukul Choudhary|10|170|141.7;Sarfaraz Khan|7|161|169.5;Suryansh Shedge|7|158|175.6;Salil Arora|11|156|159.2;Dewald Brevis|8|151|128.0;Will Jacks|7|139|182.9;Jamie Overton|6|136|158.1;Quinton de Kock|3|132|163.0;Shashank Singh|9|132|188.6;Urvil Patel|7|129|201.6;Sherfane Rutherford|7|123|164.0;Abdul Samad|7|116|131.8;Jitesh Sharma|12|116|122.1;Abishek Porel|4|108|122.7;Prashant Veer|5|90|134.3;Romario Shepherd|7|83|125.8;Ramandeep Singh|6|82|120.6;Shubham Dubey|6|81|139.7;Aniket Verma|8|79|146.3;Shimron Hetmyer|7|78|113.0;Manish Pandey|2|70|142.9;Glenn Phillips|5|67|124.1;Nehal Wadhera|6|65|114.0;Jason Holder|7|65|125.0;Jofra Archer|10|64|136.2;Dasun Shanaka|5|63|137.0;Nishant Sindhu|5|63|126.0;Anshul Kamboj|4|58|152.6;Shahbaz Ahmed|2|58|141.5;Shivang Kumar|6|53|115.2;Anukul Roy|7|52|133.3;Azmatullah Omarzai|2|52|192.6;Rashid Khan|6|50|122.0;Corbin Bosch|4|50|161.3;Kagiso Rabada|4|47|123.7;Sahil Parakh|4|46|139.4;Shahrukh Khan|5|43|130.3";
+/* IPL 2026 bowling: name|matches|wickets|economy */
+const BOWL="Kagiso Rabada|17|29|9.68;Bhuvneshwar Kumar|16|28|7.95;Jofra Archer|16|25|9.31;Rashid Khan|17|21|9.07;Anshul Kamboj|14|21|10.52;Eshan Malinga|15|20|9.33;Mohammed Siraj|17|19|9.06;Rasikh Salam Dar|12|19|9.45;Kartik Tyagi|14|18|9.76;Jason Holder|11|17|7.56;Prince Yadav|14|16|8.82;Prasidh Krishna|12|16|10.43;Sunil Narine|13|15|6.64;Sakib Hussain|11|15|9.45;Josh Hazlewood|13|15|9.59;Krunal Pandya|16|14|8.41";
+/*LAST*/
+const L26={MI:'Jasprit Bumrah,Suryakumar Yadav,Hardik Pandya,Rohit Sharma,Trent Boult,Deepak Chahar,Tilak Varma,Naman Dhir,Will Jacks,Sherfane Rutherford,Shardul Thakur,Ryan Rickelton,Corbin Bosch,Ashwani Kumar,Krish Bhagat,Raghu Sharma',
+CSK:'Ruturaj Gaikwad,Sanju Samson,Kartik Sharma,Prashant Veer,Shivam Dube,Noor Ahmad,Rahul Chahar,Anshul Kamboj,Dewald Brevis,Gurjapneet Singh,Akeal Hosein,Spencer Johnson,Sarfaraz Khan,Aman Khan,Urvil Patel,Mukesh Choudhary,Shreyas Gopal',
+RCB:'Virat Kohli,Josh Hazlewood,Phil Salt,Rajat Patidar,Jitesh Sharma,Bhuvneshwar Kumar,Venkatesh Iyer,Rasikh Salam Dar,Krunal Pandya,Tim David,Suyash Sharma,Devdutt Padikkal,Jacob Duffy,Richard Gleeson,Romario Shepherd,Jordan Cox,Kanishk Chouhan,Vicky Ostwal,Abhinandan Singh',
+KKR:'Cameron Green,Rinku Singh,Sunil Narine,Varun Chakaravarthy,Ramandeep Singh,Angkrish Raghuvanshi,Finn Allen,Rachin Ravindra,Vaibhav Arora,Rovman Powell,Tim Seifert,Manish Pandey,Rahul Tripathi,Anukul Roy,Daksh Kamra,Sarthak Ranjan,Kartik Tyagi,Saurabh Dubey,Prashant Solanki',
+DC:'Axar Patel,KL Rahul,Kuldeep Yadav,T Natarajan,Tristan Stubbs,Auqib Nabi,Mukesh Kumar,Nitish Rana,Abishek Porel,Ashutosh Sharma,David Miller,Kyle Jamieson,Lungi Ngidi,Sameer Rizvi,Prithvi Shaw,Dushmantha Chameera,Vipraj Nigam,Madhav Tiwari,Tripurana Vijay,Sahil Parakh',
+PBKS:'Shreyas Iyer,Arshdeep Singh,Yuzvendra Chahal,Marcus Stoinis,Shashank Singh,Ben Dwarshuis,Nehal Wadhera,Prabhsimran Singh,Priyansh Arya,Cooper Connolly,Azmatullah Omarzai,Vyshak Vijaykumar,Yash Thakur,Harpreet Brar,Vishnu Vinod,Xavier Bartlett,Harnoor Pannu,Musheer Khan,Suryansh Shedge',
+RR:'Yashasvi Jaiswal,Dhruv Jurel,Ravindra Jadeja,Riyan Parag,Jofra Archer,Shimron Hetmyer,Ravi Bishnoi,Tushar Deshpande,Sandeep Sharma,Nandre Burger,Dasun Shanaka,Vaibhav Sooryavanshi,Donovan Ferreira,Sushant Mishra,Shubham Dubey,Yudhvir Singh,Aman Rao Perala,Lhuan-dre Pretorius,Brijesh Sharma,Emanjot Singh Chahal,Yash Raj Punja',
+SRH:'Heinrich Klaasen,Pat Cummins,Abhishek Sharma,Ishan Kishan,Harshal Patel,Nitish Kumar Reddy,Salil Arora,Eshan Malinga,Jaydev Unadkat,Zeeshan Ansari,Aniket Verma,Harsh Dubey,Krains Fuletra,Shivang Kumar,Onkar Tarmale,Praful Hinge,Sakib Hussain,Smaran Ravichandran',
+GT:'Rashid Khan,Shubman Gill,Jos Buttler,Mohammed Siraj,Kagiso Rabada,Prasidh Krishna,Sai Sudharsan,Jason Holder,Shahrukh Khan,Rahul Tewatia,Washington Sundar,Glenn Phillips,Sai Kishore,Arshad Khan,Gurnoor Brar,Ashok Sharma,Jayant Yadav,Kumar Kushagra,Anuj Rawat,Nishant Sindhu,Manav Suthar',
+LSG:'Rishabh Pant,Nicholas Pooran,Mayank Yadav,Mohammed Shami,Avesh Khan,Josh Inglis,Abdul Samad,Ayush Badoni,Mohsin Khan,Mukul Choudhary,Shahbaz Ahmed,Akshat Raghuwanshi,Aiden Markram,Anrich Nortje,Manimaran Siddharth,Arshin Kulkarni,Prince Yadav,Akash Singh,Arjun Tendulkar,Digvesh Rathi'};
+const LAST=Object.fromEntries(Object.entries(L26).flatMap(([t,s])=>s.split(',').map(n=>[n,t])));
+const TC={CSK:'#b88a00',DC:'#1c56b8',GT:'#1d3a63',KKR:'#4a2a82',LSG:'#0b6f8f',MI:'#0a5aa6',PBKS:'#b01e2e',RR:'#b0246f',RCB:'#a3141c',SRH:'#c4550a'};
+const lastLine=p=>S.mode==='ipl'&&p.t?`<div class="m">IPL 2026 team: ${LAST[p.n]?TEAMS[LAST[p.n]]:'not in my 2026 squad list'}</div>`:'';
+/* sets */
+const SETS=['Marquee','Batters','All-rounders','Wicketkeepers','Pace bowlers','Spinners','Other players'];
+const setOf=p=>S.mode!=='ipl'?'Other players':ovr(p)>=90?'Marquee':({b:'Batters',a:'All-rounders',w:'Wicketkeepers',s:'Pace bowlers',p:'Spinners'})[p.r]||'Other players';
+const bySet=q=>{for(let i=q.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[q[i],q[j]]=[q[j],q[i]]}return q.sort((a,b)=>SETS.indexOf(setOf(S.pool[a]))-SETS.indexOf(setOf(S.pool[b])))};
+/* private: stars, price limits, notes, playing XI */
+const starBtn=n=>btn('star',stars[n]?'★':'☆',n);
+/* retention (mega only) */
+const slabs=()=>S.cfg.slabs;
+function toggleRet(t,i){const p=S.pool[i];if(!S.mega||!S.cfg.ret||!p||TEAMS[p.t]!==t.base)return false;t.ret=t.ret||[];
+ if(t.ret.includes(i)){t.ret=t.ret.filter(x=>x!==i);return true}
+ if(t.ret.length>=5||S.teams.some(x=>x.ret?.includes(i)))return false;
+ if(slabs().slice(0,t.ret.length+1).reduce((a,b)=>a+b,0)>t.purse||t.ret.length>=S.cfg.max)return false;t.ret.push(i);return true}
+function retBox(t){return `<details><summary>Retain players: ${(t.ret||[]).length}/5</summary><p class="m">Price in order picked: ${slabs().map(money).join(', ')}</p><div class="list">${S.pool.map((p,i)=>TEAMS[p.t]!==t.base?'':`<div class="row"><span class="grow">${esc(p.n)}</span>${btn('ret',t.ret?.includes(i)?'Retained':'Retain',t.id+'|'+i,t.ret?.includes(i)?'p':'',!t.ret?.includes(i)&&S.teams.some(x=>x.ret?.includes(i)))}</div>`).join('')}</div></details>`}
+/*LOGIC*/
+const $=document.getElementById('app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const table=(s)=>Object.fromEntries(s.split(';').map(r=>{const [n,a,b,c]=r.split('|');return [n,[+a,+b,+c]]}));
+const BS=table(BAT),WS=table(BOWL);
+const ROLE={b:'Batter',w:'Wicketkeeper',a:'All-rounder',s:'Pace bowler',p:'Spinner','':'Player'};
+const IPLPOOL=Object.entries(SQUADS).flatMap(([t,s])=>s.split(',').map(x=>{const [n,r,pos,bt,bw,f]=x.split(':');return {n,t,r,pos:+pos,bt:+bt,bw:+bw,f:+f}}));
+function ovr(p){if(p.bt==null)return null;const b=p.bt,w=p.bw,f=p.f;if(p.r==='a')return Math.round(Math.max(b,w)*.65+Math.min(b,w)*.25+f*.1);if(p.r==='s'||p.r==='p')return Math.round(w*.88+f*.12);return Math.round(b*.85+f*.15)}
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const rid=()=>Math.random().toString(36).slice(2,10);
+let me=store.get('me',null)||rid();store.set('me',me);
+let tab='auction',stars=store.get('stars',{}),limits=store.get('limits',{}),vibed='';
+let db=null,uid=null,view='home',S=null,host=false,code='',joinName='',ui={},deadline=0,seen='',unsub=[],players={},done={},pending=null,writing=false,saved={},netMsg='',nextT=null;
+const ready=(async()=>{await null;try{if(window.claude?.use){const u=await claude.use('user');uid=u?await u.id():null;db=await claude.use('db')}}catch(e){}if(uid)me=uid;render()})();
+
+const money=v=>S.mode==='ipl'?(v>=100?'₹'+(v/100).toFixed(2).replace(/\.00$/,'')+' Cr':'₹'+v+' L'):'₹'+Number(v).toLocaleString('en-IN');
+const inc=v=>S.mode==='gpl'?1:(v<100?5:v<200?10:v<500?20:25);
+const team=id=>S.teams.find(t=>t.id===id);
+const lot=()=>S.pool[S.queue[S.pos]];
+const minBid=()=>S.bid?S.bid.amt+inc(S.bid.amt):S.cfg.base;
+const canBid=(t,amt=minBid())=>t.players.length<S.cfg.max&&t.purse>=amt&&!S.passed.includes(t.id)&&!(S.bid&&S.bid.team===t.id);
+
+/* host engine */
+function commit(){S.stamp=(S.stamp||0)+1;S.remain=S.paused?S.remain:Math.max(0,deadline-Date.now());store.set('live',{S,code});push();render()}
+async function push(){if(!db||!S.multi||!host)return;pending=JSON.stringify(S);if(writing)return;writing=true;
+ while(pending){const d=pending;pending=null;try{await db.doc('rooms/'+code).set({s:d,host:me});netMsg=''}catch(e){netMsg='Could not sync to other phones. Check the share access.';render()}}writing=false}
+function startLot(){clearTimeout(nextT);S.phase='live';S.bid=null;S.bids=[];S.passed=[];S.paused=false;S.last='';deadline=Date.now()+S.cfg.timer*1000;
+ if(!S.teams.some(t=>canBid(t)))return finishLot();commit()}
+function finishLot(){const p=lot();S.phase='sold';
+ if(S.bid){const t=team(S.bid.team);t.purse-=S.bid.amt;t.players.push({i:S.queue[S.pos],price:S.bid.amt});S.last='SOLD to '+t.label+' for '+money(S.bid.amt)}
+ else{S.unsold.push(S.queue[S.pos]);S.last='UNSOLD'}
+ S.log.push({n:p.n,team:S.bid?team(S.bid.team).label:'',price:S.bid?S.bid.amt:0,round:S.round});commit();clearTimeout(nextT);nextT=setTimeout(advance,2500)}
+function advance(){if(S.phase!=='sold')return;if(S.brk){S.brk=false;S.phase='bvote';S.bvotes={};return commit()}next()}
+function next(){if(S.pos+1<S.queue.length){S.pos++;return startLot()}endRound()}
+function breakVote(force){const n=S.teams.length,v=Object.values(S.bvotes),yes=v.filter(Boolean).length;
+ if(yes*2>=n){S.phase='break';deadline=Date.now()+60000;return commit()}
+ if(force||(v.length-yes)*2>n||v.length===n)return next();commit()}
+function endRound(){const can=S.teams.some(t=>t.players.length<S.cfg.max&&t.purse>=S.cfg.base);
+ if(!S.unsold.length||!can)return endAuction();
+ if(S.mode==='gpl')return reAuction();
+ S.phase='vote';S.votes={};commit()}
+function reAuction(){S.round++;S.queue=bySet(S.unsold.slice());S.unsold=[];S.pos=0;startLot()}
+function countVotes(force){const n=S.teams.length,v=Object.values(S.votes),yes=v.filter(Boolean).length;
+ if(yes*2>=n)return reAuction();
+ if(force||(v.length-yes)*2>n||v.length===n)return endAuction();commit()}
+function endAuction(){clearTimeout(nextT);S.phase='done';commit()}
+function act(tid,a){const t=team(tid);if(!t)return;
+ if(a.type==='bvote'){if(S.phase!=='bvote')return;S.bvotes[tid]=!!a.yes;return breakVote()}
+ if(a.type==='vote'){if(S.phase!=='vote')return;S.votes[tid]=!!a.yes;return countVotes()}
+ if(S.phase!=='live'||S.paused||a.lot!==S.round+'-'+S.pos||Date.now()>deadline+400)return;
+ if(a.type==='bid'){const amt=Math.floor(+a.amt);if(!(amt>=minBid())||!canBid(t,amt))return;S.bid={amt,team:tid};S.bids.push({team:t.label,amt});deadline=Date.now()+S.cfg.timer*1000}
+ else if(a.type==='pass'){if(S.passed.includes(tid)||S.bid?.team===tid)return;S.passed.push(tid)}
+ const others=S.teams.filter(x=>canBid(x));
+ if(!others.length)return finishLot();commit()}
+setInterval(()=>{if(!S||(S.phase!=='live'&&S.phase!=='break'))return;const ms=S.paused?S.remain:deadline-Date.now();const el=document.getElementById('tm');if(el)el.textContent=Math.max(0,Math.ceil(ms/1000));if(host&&!S.paused&&ms<=0){if(S.phase==='break')next();else finishLot()}},200);
+
+/* teams and rooms */
+const slots=name=>S.teams.filter(t=>t.base===name).length;
+function addTeam(base,owner,pid){if(!base||S.teams.length>=10||(pid&&S.teams.some(t=>t.uid===pid)))return false;const n=slots(base);if(S.mode==='ipl'&&n>=3)return false;if(S.mode==='gpl'&&n)return false;
+ S.teams.push({id:rid(),base,label:S.mode==='ipl'?base+' '+'ABC'[n]:base,owner,uid:pid||'',purse:S.cfg.purse,players:[]});return true}
+function removeTeam(id){const t=team(id);S.teams=S.teams.filter(x=>x!==t);if(S.mode==='ipl')S.teams.filter(x=>x.base===t.base).forEach((x,i)=>x.label=x.base+' '+'ABC'[i])}
+function watchPlayers(){unsub.push(db.collection('rooms/'+code+'/p').onSnapshot(q=>{q.docs.forEach(d=>{const x=d.data();if(!x)return;players[d.id]=x;
+ if(S.phase==='lobby'){let t=S.teams.find(t=>t.uid===d.id);if(x.want&&!t&&addTeam(x.want,String(x.name||'Player').slice(0,24),d.id))commit();
+  else if(t&&x.act?.type==='ret'&&done[d.id]!==x.act.id){done[d.id]=x.act.id;if(toggleRet(t,+x.act.i))commit()}}
+ else if(x.act&&done[d.id]!==x.act.id){done[d.id]=x.act.id;const t=S.teams.find(t=>t.uid===d.id);if(t)act(t.id,x.act)}})},()=>{netMsg='Lost connection to the room.';render()}))}
+async function send(patch){players[me]={name:joinName,want:'',act:null,...players[me],...patch};try{await db.doc('rooms/'+code+'/p/'+me).set(players[me]);netMsg=''}catch(e){netMsg='Your phone cannot write to this room. Check your internet and try again.'}render()}
+function join(c){code=c;host=false;players={};view='game';netMsg='Looking for room '+c+'…';render();
+ unsub.push(db.doc('rooms/'+c).onSnapshot(s=>{if(!s.exists){netMsg='No room '+c+' yet. Check the code.';return render()}S=JSON.parse(s.data().s);netMsg='';
+ const k=S.round+'-'+S.pos+'-'+(S.bid?.amt||0)+'-'+S.phase;if(k!==seen){seen=k;deadline=Date.now()+S.remain}render()},()=>{netMsg='Lost connection to the room.';render()}))}
+function my(){return S.teams.find(t=>t.uid===me)}
+function intent(tid,a){a.lot=a.lot||S.round+'-'+S.pos;if(host)act(tid,a);else send({act:{...a,id:rid()}})}
+
+/* history */
+function record(){const t=host?S.teams:S.teams.filter(t=>t.uid===me);return {id:S.id,date:S.date,mode:S.mode,role:host?'Host':'Player',teams:t.map(t=>({label:t.label,owner:t.owner,left:money(t.purse),players:t.players.map(p=>({n:S.pool[p.i].n,price:money(p.price)}))}))}}
+function saveHistory(){if(!S||S.phase!=='done'||saved[S.id])return;saved[S.id]=1;const r=record();if(!r.teams.length)return;const h=store.get('hist',[]).filter(x=>x.id!==r.id);h.unshift(r);store.set('hist',h.slice(0,50));
+ if(db&&uid)db.collection('data/users/'+uid).doc(r.id).set(r).catch(()=>{})}
+let cloud=[];
+async function loadHistory(){view='hist';render();if(db&&uid){try{const q=await db.collection('data/users/'+uid).get();cloud=q.docs.map(d=>d.data())}catch(e){}render()}}
+
+/* ratings */
+function rate(t){const ps=t.players.map(p=>S.pool[p.i]).filter(p=>p.bt!=null);
+ const top=(list,k,n)=>Math.round(list.map(p=>typeof k==='function'?k(p):p[k]).sort((a,b)=>b-a).slice(0,n).reduce((a,b)=>a+b,0)/n);
+ const bats=p=>'bwa'.includes(p.r)&&p.r;
+ const r={'Top order':top(ps.filter(p=>bats(p)&&p.pos===1),'bt',3),'Middle order':top(ps.filter(p=>bats(p)&&p.pos===2),'bt',3),'Lower order':top(ps.filter(p=>bats(p)&&p.pos===3||p.r==='a'),'bt',2),'Bowling':top(ps,'bw',5),'All-rounders':top(ps.filter(p=>p.r==='a'),ovr,2),'Fielding':top(ps,'f',11)};
+ const w={'Top order':.22,'Middle order':.2,'Lower order':.1,'Bowling':.3,'All-rounders':.1,'Fielding':.08};
+ r.Overall=Math.round(Object.keys(w).reduce((a,k)=>a+r[k]*w[k],0));return r}
+
+/* views */
+const btn=(a,label,v='',cls='',dis=false)=>`<button data-a="${a}" data-v="${esc(v)}" class="${cls}" ${dis?'disabled':''}>${label}</button>`;
+const inp=(id,label,def,type='text')=>`<label>${label}<input id="${id}" type="${type}" value="${esc(ui[id]??def)}" ${type==='number'?'inputmode="numeric" min="0"':''}></label>`;
+const val=(id,def)=>ui[id]??def;
+function home(){const live=store.get('live',null);return `<h1>Friends Auction Room</h1><p class="m">Up to 10 bidders. IPL teams or your own league.</p>
+<div class="card"><h2>Host an auction</h2><div class="row">${btn('new','IPL auction','ipl','p')}${btn('new','Gindodiya Premier League','gpl','p')}</div></div>
+<div class="card"><h2>Join a friend</h2>${inp('jn','Your name','')}${inp('jc','4-digit room code','')}<p>${btn('join','Join room','','p',!db)}</p>${db?'':'<p class="m">Joining from another phone is not available in this view. Check your internet, then reload this page.</p>'}</div>
+<div class="row">${live&&live.S.phase!=='done'?btn('resume','Resume last auction'):''}${btn('hist','History')}</div>`}
+function setup(){const ipl=S.mode==='ipl';return `<h2>${ipl?'IPL auction':'Gindodiya Premier League'}: setup</h2>
+${ipl?`<div class="card"><h3>Auction type</h3><div class="row">${btn('mega','Mini auction','',S.mega?'':'p')}${btn('mega','Mega auction','1',S.mega?'p':'')}</div>${S.mega?`<div class="row">${btn('rett',S.retOn?'Retention: on':'Retention: off','',S.retOn?'p':'')}</div>${S.retOn?inp('slabs','Retention prices in Cr, 1st to 5th','18,14,11,18,14'):''}`:''}</div>`:''}<div class="card"><h3>Phones</h3><div class="row">${btn('multi','Everyone on own phone','1',S.multi?'p':'',!db)}${btn('multi','Host phone only','',S.multi?'':'p')}</div>${db?'':'<p class="m">Multiplayer is not available in this view.</p>'}
+${inp('purse',ipl?'Purse per team (in Cr)':'Purse per team',ipl?120:1000,'number')}${inp('base',ipl?'Base price (in Lakh)':'Base price',ipl?50:20,'number')}${inp('timer','Seconds on the clock (resets after each bid)',10,'number')}${inp('max','Maximum players per team',ipl?25:15,'number')}</div>
+<div class="card"><h3>Players to auction: <span id="cnt">${S.pool.filter(p=>p.on).length}</span></h3>
+${ipl?`<div class="row">${btn('all','Select all','1')}${btn('all','Clear all','')}</div><label>Show team<select id="flt"><option value="">All teams</option>${Object.entries(TEAMS).map(([k,v])=>`<option value="${k}" ${ui.flt===k?'selected':''}>${v}</option>`).join('')}</select></label>`:''}
+<div class="list">${S.pool.map((p,i)=>ipl&&ui.flt&&p.t!==ui.flt?'':`<label><input type="checkbox" data-pick="${i}" ${p.on?'checked':''}><span class="grow">${esc(p.n)}${p.t?` <span class="m">${p.t}</span>`:''}</span>${btn('delp','Remove',i)}</label>`).join('')}</div>
+${inp('pn','Add player (names can be separated by commas)','')}
+<div class="row">${['bt','bw','f'].map((k,i)=>`<span class="grow">${inp(k,['Batting','Bowling','Fielding'][i]+' /100','','number')}</span>`).join('')}</div>
+<label>Role<select id="role">${Object.entries(ROLE).map(([k,v])=>`<option value="${k}" ${ui.role===k?'selected':''}>${v}</option>`).join('')}</select></label>
+<p class="m">Ratings and role are optional. They are used for team comparison.</p>${btn('addp','Add player')}</div>
+<div class="row">${btn('lobby','Next: teams','','p')}${btn('home','Cancel')}</div>`}
+function teamPicker(action){const list=S.mode==='ipl'?Object.values(TEAMS):[];return `<table>${list.map(n=>{const c=slots(n);return `<tr><td style="white-space:normal">${n}</td>${[0,1,2].map(i=>`<td>${btn(action,'ABC'[i],n,i<c?'p':'',i!==c||S.teams.length>=10)}</td>`).join('')}</tr>`}).join('')}</table>`}
+function lobby(){const mine=my();let h=`<h2>Teams (${S.teams.length}/10)</h2>`;
+ if(S.multi&&host)h+=`<div class="card">Room code<div class="big">${code}</div><p class="m">Friends open this same link, tap Join and enter the code. Keep this phone open: it runs the auction.</p></div>`;
+ h+=`<div class="card">${S.teams.map(t=>`<div class="row"><span class="grow"><b>${esc(t.label)}</b> <span class="m">${esc(t.owner)}</span></span>${host?btn('delt','Remove',t.id):''}</div>${S.mega&&S.cfg.ret&&(host||t.uid===me)?retBox(t):''}`).join('')||'<span class="m">No teams yet.</span>'}</div>`;
+ if(!host&&mine)return h+'<p>You are in. Waiting for the host to start. You can plan below.</p>'+setsView()+planView();
+ h+=`<div class="card"><h3>${host?'Add a team':'Pick your team'}</h3>${host?inp('own','Owner name',''):''}${S.mode==='ipl'?teamPicker('pick'):(host?inp('tn','Team name',''):inp('tn','Your team name',''))+btn('pickc','Add team','','p')}${host&&S.multi?'<p>'+inp('hostme','Type "me" here if the team is for this phone','')+'</p>':''}</div>`;
+ if(host)h+=`<div class="row">${btn('start','Start auction','','p',!S.teams.length)}${btn('home','Cancel')}</div>`;return h+setsView()+planView()}
+function stats(p){const b=BS[p.n],w=WS[p.n];let h=p.bt!=null?`<div class="stats"><span><b>${p.bt}</b>Batting</span><span><b>${p.bw}</b>Bowling</span><span><b>${p.f}</b>Fielding</span><span><b>${ovr(p)}</b>Overall</span></div>`:'';
+ if(S.mode==='ipl'&&p.t){h+=b?`<div class="m">IPL 2026 batting: ${b[1]} runs in ${b[0]} innings, strike rate ${b[2]}</div>`:'';h+=w?`<div class="m">IPL 2026 bowling: ${w[1]} wickets in ${w[0]} matches, economy ${w[2]}</div>`:'';if(!b&&!w)h+='<div class="m">No IPL 2026 figures loaded for this player.</div>'}return h}
+function planView(){const names=Object.keys(stars).filter(n=>stars[n]);return `<div class="card"><h3>Strategy (only you see this)</h3><textarea id="notes" rows="3" data-notes="1" placeholder="Your plan: who you need, how much to spend">${esc(store.get('notes',''))}</textarea>
+ ${names.map(n=>`<div class="row">${starBtn(n)}<span class="grow">${esc(n)}</span><input id="l_${esc(n)}" data-lim="${esc(n)}" type="number" inputmode="decimal" style="width:110px" placeholder="Max ${S.mode==='ipl'?'Cr':'price'}" value="${esc(limits[n]??'')}"></div>`).join('')||'<p class="m">Star players in the list of sets to plan a top price for each.</p>'}</div>`}
+function setsView(){const live=S.queue&&(S.phase!=='lobby');const q=live?S.queue.slice(S.pos+(S.phase==='live'?0:1)):S.pool.map((p,i)=>p.on?i:-1).filter(i=>i>=0);
+ const g=SETS.map(n=>[n,q.filter(i=>setOf(S.pool[i])===n)]).filter(x=>x[1].length);
+ return `<div class="card"><h3>Sets still to come</h3><p class="m">Star a player and your phone alerts you when they come up.</p>${g.map(([n,l],k)=>`<details><summary>${live?(k===0?'Now: ':k===1?'Next: ':''):''}${n} (${l.length})</summary>${l.map(i=>{const p=S.pool[i];return `<div class="row">${starBtn(p.n)}<span class="grow">${esc(p.n)} <span class="m">${p.t||''}${ovr(p)!=null?' · '+ovr(p):''}</span></span></div>`}).join('')}</details>`).join('')||'<p class="m">No players left.</p>'}</div>`}
+const squadCard=t=>`<div class="card"><h3>${esc(t.label)} <span class="m">${esc(t.owner)}</span></h3><div class="m">${money(t.purse)} left · ${t.players.length}/${S.cfg.max}</div>${t.players.map(p=>`<div class="row"><span class="grow">${esc(S.pool[p.i].n)}${p.ret?' <span class="m">retained</span>':''}</span>${money(p.price)}</div>`).join('')||'<p class="m">No players yet.</p>'}</div>`;
+const purseBoard=()=>`<div class="card scroll"><h3>Purse board</h3><table><tr><th>Team</th><th>Left</th><th>Players</th></tr>${[...S.teams].sort((a,b)=>b.purse-a.purse).map(t=>`<tr><td>${esc(t.label)}</td><td>${money(t.purse)}</td><td>${t.players.length}</td></tr>`).join('')}</table></div>`;
+const logView=()=>`<div class="card"><h3>Bids on this player</h3>${(S.bids||[]).slice().reverse().map(b=>`<div class="row"><span class="grow">${esc(b.team)}</span>${money(b.amt)}</div>`).join('')||'<p class="m">No bids yet.</p>'}</div><div class="card"><h3>Sold and unsold</h3>${S.log.slice().reverse().map(x=>`<div class="row"><span class="grow">${esc(x.n)}</span><span class="m">${x.team?esc(x.team)+' '+money(x.price):'Unsold'}</span></div>`).join('')||'<p class="m">Nothing yet.</p>'}</div>`;
+function live(){const p=lot(),sold=S.phase==='sold';const ms=Math.max(0,deadline-Date.now()),mine=my();
+ const key=S.id+S.round+'-'+S.pos;if(!sold&&stars[p.n]&&vibed!==key){vibed=key;try{navigator.vibrate?.(2000)}catch(e){}}
+ const tabs=[['auction','Auction'],...(mine?[['mine','My squad']]:[]),['all','All squads'],['sets','Sets'],['plan','Strategy'],['log','Bids']];
+ let h=`<div class="tabs">${tabs.map(([k,n])=>btn('tab',n,k,tab===k?'p':'')).join('')}</div>`+(stars[p.n]&&!sold?'<div class="card alert">★ Your starred player is up</div>':'');
+ const clock=sold?'':`<div class="tm" id="tm">${Math.ceil(ms/1000)}</div>`;
+ if(tab==='auction'){const lim=+limits[p.n]*(S.mode==='ipl'?100:1);
+ h+=`<div class="card hero" style="--tc:${TC[p.t]||'#6a2fd0'}"><div class="row"><span class="m grow">${setOf(p)} set · Player ${S.pos+1} of ${S.queue.length} · Round ${S.round}</span>${starBtn(p.n)}</div><div class="name">${esc(p.n)}</div><div class="m">${ROLE[p.r||'']}${p.t?' · '+TEAMS[p.t]:''}</div>${lastLine(p)}${stats(p)}</div>
+<div class="card row"><div class="grow"><div class="m">${S.bid?'Highest: '+esc(team(S.bid.team).label):'No bid yet. Base '+money(S.cfg.base)}</div><div class="big">${money(S.bid?S.bid.amt:S.cfg.base)}</div>${lim?`<div class="${minBid()>lim?'bad':'m'}">${minBid()>lim?'Next bid is over your limit of ':'Your limit '}${money(lim)}</div>`:''}</div>${clock}</div>`;
+ }else{h+=`<div class="card row"><div class="grow"><b>${esc(p.n)}</b><div class="m">${money(S.bid?S.bid.amt:S.cfg.base)} ${S.bid?esc(team(S.bid.team).label):'base'}</div></div>${clock}</div>`;
+  h+=tab==='mine'&&mine?squadCard(mine):tab==='all'?purseBoard()+S.teams.map(squadCard).join(''):tab==='sets'?setsView():tab==='plan'?planView():logView()}
+ if(sold)h+=`<div class="card name">${esc(S.last)}</div>`;
+ else if(tab==='auction'){const list=S.multi?(mine?[mine]:[]):S.teams;
+  h+=list.map(t=>{const passed=S.passed.includes(t.id),lead=S.bid?.team===t.id,no=!canBid(t);
+  return `<div class="card"><div class="row"><span class="grow"><b>${esc(t.label)}</b> <span class="m">${esc(t.owner)} · ${money(t.purse)} · ${t.players.length}/${S.cfg.max}</span></span>${passed?'<span class="bad">Passed</span>':lead?'<span class="good">Leading</span>':''}</div>
+  <div class="row">${S.mode==='gpl'?`<input id="a${t.id}" type="number" inputmode="numeric" class="grow" placeholder="${minBid()} or more" value="${esc(ui['a'+t.id]??'')}">${btn('mbid','Bid',t.id,'p',no)}`:btn('bid','Bid '+money(minBid()),t.id,'p grow',no)}${btn('pass','Pass',t.id,'',passed||lead)}</div></div>`}).join('')||'<p class="m">You are watching.</p>'}
+ if(host)h+=`<div class="row">${btn('brk',S.brk?'Break vote after this player':'Call 1-min break','','',!!S.brk)}${btn('now',S.bid?'Sell now':'Mark unsold','','',sold)}${btn('end','End auction')}</div>`;
+ return h}
+function bvote(){const n=S.teams.length,v=S.bvotes,list=S.multi?(my()?[my()]:[]):S.teams;
+ return purseBoard()+`<div class="pop"><div class="card"><h2>1-minute strategy break?</h2><p class="m">${Math.ceil(n/2)} or more yes votes out of ${n} will pause.</p>${list.map(t=>`<div class="row"><span class="grow">${esc(t.label)}</span>${t.id in v?`<b>${v[t.id]?'Yes':'No'}</b>`:btn('byes','Yes',t.id,'p')+btn('bno','No',t.id)}</div>`).join('')}${host?'<p>'+btn('bforce','Close voting now')+'</p>':''}</div></div>`}
+function brk(){return `<div class="card hero"><h2>Strategy break</h2><div class="tm" id="tm">${Math.ceil(Math.max(0,deadline-Date.now())/1000)}</div>${host?btn('skipb','Continue now'):''}</div>${planView()}${my()?squadCard(my()):''}${purseBoard()}${setsView()}`}
+/* after the auction */
+const xiOf=id=>store.get('xi:'+S.id+id,{list:[],cap:-1,imp:-1});
+function postView(){const list=S.teams.filter(t=>S.multi&&!host?t.uid===me:true);return list.map(t=>{const x=xiOf(t.id),r=x.list.map(i=>ovr(S.pool[i])).filter(v=>v!=null);
+ return `<div class="card"><details><summary>Post-auction strategy: ${esc(t.label)}</summary><p class="m">Pick 11, a captain (C) and an impact player (Imp). ${x.list.length}/11 picked${r.length?', average overall '+Math.round(r.reduce((a,b)=>a+b,0)/r.length):''}.</p>${t.players.map(p=>{const i=p.i,k=t.id+'|'+i,on=x.list.includes(i);return `<div class="row"><span class="grow">${esc(S.pool[i].n)}</span>${btn('xi',on?'In XI':'Add',k,on?'p':'')}${btn('cap','C',k,x.cap===i?'p':'',!on)}${btn('imp','Imp',k,x.imp===i?'p':'',on)}</div>`}).join('')}</details></div>`}).join('')}
+let card=null,cardUrl='',dl=null;
+async function shareCard(){const rows=Math.ceil(S.teams.length/2),most=Math.max(1,...S.teams.map(t=>t.players.length)),bh=80+most*30,c=document.createElement('canvas');c.width=1080;c.height=130+rows*bh;const g=c.getContext('2d');
+ const gr=g.createLinearGradient(0,0,1080,c.height);gr.addColorStop(0,'#3a1578');gr.addColorStop(1,'#120826');g.fillStyle=gr;g.fillRect(0,0,c.width,c.height);
+ g.fillStyle='#ffc857';g.font='bold 54px sans-serif';g.fillText('Auction teams',40,80);
+ S.teams.forEach((t,k)=>{const x=40+(k%2)*520,y=130+Math.floor(k/2)*bh,xi=xiOf(t.id);g.fillStyle='#ffc857';g.font='bold 30px sans-serif';g.fillText(t.label+' · '+t.owner,x,y+30,490);
+  g.font='23px sans-serif';g.fillStyle='#fff';t.players.forEach((p,j)=>{g.fillText(S.pool[p.i].n+(xi.cap===p.i?' (C)':''),x,y+68+j*30,340);g.fillText(money(p.price),x+355,y+68+j*30,130)})});
+ card=await new Promise(r=>c.toBlob(r,'image/png'));cardUrl=c.toDataURL('image/png');try{dl=await window.claude?.use?.('downloads')}catch(e){}render()}
+function squads(){return `<div class="card"><h3>Squads</h3>${S.teams.map(t=>`<details><summary>${esc(t.label)}: ${t.players.length} players, ${money(t.purse)} left</summary>${t.players.map(p=>`<div class="row"><span class="grow">${esc(S.pool[p.i].n)}</span>${money(p.price)}</div>`).join('')}</details>`).join('')}</div>`}
+function vote(){const n=S.teams.length,v=S.votes,mine=S.multi?(my()?[my()]:[]):S.teams;
+ return squads()+`<div class="pop"><div class="card"><h2>Re-auction ${S.unsold.length} unsold players?</h2><p class="m">${Math.ceil(n/2)} or more yes votes out of ${n} will re-auction.</p>
+ ${mine.map(t=>`<div class="row"><span class="grow">${esc(t.label)}</span>${t.id in v?`<b>${v[t.id]?'Yes':'No'}</b>`:btn('yes','Yes',t.id,'p')+btn('no','No',t.id)}</div>`).join('')}
+ <p>Yes: ${Object.values(v).filter(Boolean).length} · No: ${Object.values(v).filter(x=>!x).length}</p>${host?btn('force','Close voting now'):''}</div></div>`}
+function result(){const rated=S.teams.some(t=>t.players.some(p=>S.pool[p.i].bt!=null));let h='<h1>Auction complete</h1>';
+ if(rated){const r=S.teams.map(t=>({t,r:rate(t)})).sort((a,b)=>b.r.Overall-a.r.Overall),keys=Object.keys(r[0].r),best=r.filter(x=>x.r.Overall===r[0].r.Overall).map(x=>x.t.label).join(' and ');
+  h+=`<div class="card"><div class="m">Best team on ratings</div><div class="name">${esc(best)}</div></div><div class="card scroll"><table><tr><th>Out of 100</th>${r.map(x=>`<th>${esc(x.t.label)}</th>`).join('')}</tr>${keys.map(k=>{const m=Math.max(...r.map(x=>x.r[k]));return `<tr><td>${k}</td>${r.map(x=>`<td class="${x.r[k]===m?'good':''}">${x.r[k]}</td>`).join('')}</tr>`}).join('')}</table></div><p class="m">A missing player in a department counts as zero.</p>`}
+ h+=S.teams.map(t=>`<div class="card"><h3>${esc(t.label)} <span class="m">${esc(t.owner)} · ${money(t.purse)} left</span></h3>${t.players.map(p=>`<div class="row"><span class="grow">${esc(S.pool[p.i].n)}</span>${money(p.price)}</div>`).join('')||'<span class="m">No players</span>'}</div>`).join('');
+ h+=postView();if(card)h+=`<div class="pop"><div class="card"><img src="${cardUrl}" alt="Teams card"><p class="m">Press and hold the picture to save or share it.</p><div class="row">${dl?btn('save','Download','','p'):''}${btn('closecard','Close')}</div></div></div>`;
+ return h+`<div class="row">${btn('card','Make picture card','','p')}${btn('copy','Copy for WhatsApp')}${btn('home','Home')}</div><textarea id="share" hidden rows="10" style="width:100%"></textarea>`}
+function hist(){const all=new Map([...store.get('hist',[]),...cloud].map(r=>[r.id,r]));const l=[...all.values()].sort((a,b)=>b.date-a.date);
+ return `<h2>History</h2>${l.map(r=>`<div class="card"><details><summary>${new Date(r.date).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})} · ${r.mode==='ipl'?'IPL':'Gindodiya'} · ${r.role}</summary>${r.teams.map(t=>`<h3>${esc(t.label)} <span class="m">${esc(t.owner)} · ${esc(t.left)} left</span></h3>${t.players.map(p=>`<div class="row"><span class="grow">${esc(p.n)}</span>${esc(p.price)}</div>`).join('')}`).join('')}</details></div>`).join('')||'<p class="m">No finished auctions yet.</p>'}${btn('home','Back')}`}
+function render(){const f=document.activeElement,fid=f&&f.id,y=document.querySelector('.list')?.scrollTop,open=[...document.querySelectorAll('details')].map(d=>d.open);
+ if(S&&view==='game')saveHistory();
+ let h=view==='home'?home():view==='hist'?hist():view==='setup'?setup():!S?btn('home','Back'):({lobby,live,sold:live,bvote,break:brk,vote,done:result})[S.phase]();
+ $.innerHTML=(netMsg?`<div class="card bad">${esc(netMsg)}</div>`:'')+h;
+ document.querySelectorAll('details').forEach((d,i)=>d.open=!!open[i]);const l=document.querySelector('.list');if(l&&y)l.scrollTop=y;
+ if(fid){const e=document.getElementById(fid);if(e){e.focus({preventScroll:true})}}}
+
+/* events */
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.notes){store.set('notes',t.value);return}if(t.dataset.lim){limits[t.dataset.lim]=t.value;store.set('limits',limits);return}if(t.dataset.pick){S.pool[t.dataset.pick].on=t.checked;document.getElementById('cnt').textContent=S.pool.filter(p=>p.on).length;return}if(t.id){ui[t.id]=t.value;if(t.id==='flt')render()}});
+function leave(){unsub.forEach(u=>u());unsub=[];clearTimeout(nextT);S=null;host=false;players={};done={};netMsg='';seen='';ui={};tab='auction';card=null;view='home'}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v;
+ if(b.closest('label'))e.preventDefault();
+ if(a==='home')leave();
+ else if(a==='mega')S.mega=!!v;
+ else if(a==='rett')S.retOn=!S.retOn;
+ else if(a==='tab')tab=v;
+ else if(a==='star'){stars[v]=!stars[v];store.set('stars',stars)}
+ else if(a==='ret'){const [id,i]=v.split('|'),t=team(id);if(!t)return;if(!host)return send({act:{type:'ret',i:+i,id:rid()}});toggleRet(t,+i);return commit()}
+ else if(a==='xi'||a==='cap'||a==='imp'){const [id,i]=v.split('|'),x=xiOf(id);if(a==='xi'){const k=x.list.indexOf(+i);if(k>=0)x.list.splice(k,1);else if(x.list.length<11)x.list.push(+i)}else x[a]=+i;store.set('xi:'+S.id+id,x)}
+ else if(a==='card'){await shareCard();return}
+ else if(a==='save'){try{await dl.save({filename:'auction-teams.png',data:card})}catch(x){}return}
+ else if(a==='closecard'){card=null}
+ else if(a==='new'){leave();host=true;view='setup';S={mode:v,multi:!!db,phase:'lobby',teams:[],pool:v==='ipl'?IPLPOOL.map(p=>({...p,on:true})):[]}}
+ else if(a==='multi')S.multi=!!v;
+ else if(a==='all')S.pool.forEach(p=>{if(!ui.flt||p.t===ui.flt)p.on=!!v});
+ else if(a==='delp')S.pool.splice(+v,1);
+ else if(a==='addp'){const num=k=>ui[k]===''||ui[k]==null?null:Math.min(100,Math.max(0,+ui[k]));const has=['bt','bw','f'].some(k=>num(k)!=null);
+  String(val('pn','')).split(',').map(s=>s.trim().slice(0,40)).filter(Boolean).forEach(n=>S.pool.push({n,on:true,r:val('role',''),pos:2,...(has?{bt:num('bt')||0,bw:num('bw')||0,f:num('f')||0}:{})}));ui.pn=''}
+ else if(a==='lobby'){const ipl=S.mode==='ipl';const purse=+val('purse',ipl?120:1000)*(ipl?100:1),base=+val('base',ipl?50:20),timer=+val('timer',10),max=+val('max',ipl?25:15);
+  if(!S.pool.some(p=>p.on)||!(purse>0&&base>0&&base<=purse&&timer>=3&&max>=1)){netMsg='Select players, and check purse, base price, clock (3 or more) and maximum players.';return render()}
+  const sl=String(val('slabs','18,14,11,18,14')).split(',').map(x=>Math.round(+x*100));while(sl.length<5)sl.push(sl[sl.length-1]);
+  if(sl.some(x=>!(x>=0))){netMsg='Retention prices must be numbers separated by commas.';return render()}
+  S.cfg={purse,base,timer,max,ret:!!(S.mega&&S.retOn),slabs:sl.slice(0,5)};netMsg='';view='game';if(S.multi){code=String(1000+Math.floor(Math.random()*9000));S.teams=[];try{await db.clear('rooms/'+code)}catch(e){}commit();watchPlayers();return}}
+ else if(a==='pick'||a==='pickc'){const base=a==='pick'?v:String(val('tn','')).trim().slice(0,30);if(!base)return;
+  if(!host){joinName=String(val('jn','Player'));return send({want:base})}
+  const mine=S.multi&&String(val('hostme','')).trim().toLowerCase()==='me';addTeam(base,String(val('own','')).trim()||(mine?'Host':'Friend'),mine?me:'');ui.own=ui.tn=ui.hostme='';return commit()}
+ else if(a==='delt'){const t=team(v);if(t.uid&&t.uid!==me&&db)db.doc('rooms/'+code+'/p/'+t.uid).delete().catch(()=>{});removeTeam(v);return commit()}
+ else if(a==='start'){const kept=new Set();S.teams.forEach(t=>{const r=S.cfg.ret?t.ret||[]:[];t.players=r.map((i,k)=>{kept.add(i);return {i,price:S.cfg.slabs[k],ret:true}});t.purse=S.cfg.purse-t.players.reduce((x,p)=>x+p.price,0)});
+  const q=S.pool.map((p,i)=>p.on&&!kept.has(i)?i:-1).filter(i=>i>=0);if(!q.length){netMsg='No players left to auction.';return render()}
+  Object.assign(S,{queue:bySet(q),pos:0,round:1,unsold:[],log:[],brk:false,id:rid(),date:Date.now()});return startLot()}
+ else if(a==='join'){await ready;const c=String(val('jc','')).trim();joinName=String(val('jn','')).trim().slice(0,24);if(!db||!/^\d{4}$/.test(c)||!joinName){netMsg='Enter your name and the 4-digit code.';return render()}return join(c)}
+ else if(a==='resume'){const l=store.get('live');S=l.S;code=l.code;host=true;view='game';netMsg='';S.paused=false;deadline=Date.now()+(S.phase==='break'?S.remain:S.cfg.timer*1000);if(S.multi&&db)watchPlayers();if(S.phase==='sold'){nextT=setTimeout(advance,800)}return commit()}
+ else if(a==='hist')return loadHistory();
+ else if(a==='bid')return intent(v,{type:'bid',amt:minBid()});
+ else if(a==='mbid'){const amt=+ui['a'+v]||minBid();if(amt<minBid()||amt>team(v).purse){netMsg='Bid must be at least '+minBid()+' and within your purse.';return render()}netMsg='';ui['a'+v]='';return intent(v,{type:'bid',amt})}
+ else if(a==='pass')return intent(v,{type:'pass'});
+ else if(a==='yes'||a==='no')return intent(v,{type:'vote',yes:a==='yes'});
+ else if(a==='force')return countVotes(true);
+ else if(a==='brk'){S.brk=true;return commit()}
+ else if(a==='byes'||a==='bno')return intent(v,{type:'bvote',yes:a==='byes'});
+ else if(a==='bforce')return breakVote(true);
+ else if(a==='skipb')return next();
+ else if(a==='now')return finishLot();
+ else if(a==='end'){if(ui.end!=='1'){ui.end='1';b.textContent='Tap again to end';return}ui.end='';return endAuction()}
+ else if(a==='copy'){const txt=S.teams.map(t=>'*'+t.label+'* ('+t.owner+')\n'+t.players.map(p=>S.pool[p.i].n+' - '+money(p.price)).join('\n')).join('\n\n');
+  try{await navigator.clipboard.writeText(txt);b.textContent='Copied'}catch(x){const s=document.getElementById('share');s.hidden=false;s.value=txt;s.select()}return}
+ render()});
+render();
+</script>
+</body>
+</html>
