@@ -7,45 +7,63 @@
 <title>Friends Auction Room</title>
 <meta name="claude:search" content="Cricket player auction game for friends with IPL and Gindodiya Premier League modes. Pick teams, bid against a countdown timer, pass, re-auction unsold players, and compare team ratings afterwards.">
 <style>
-/* layout: one phone column, sticky bid controls */
-:root{--bg:#f4f0fb;--card:#fff;--fg:#1d1238;--mut:#6a5f86;--line:#ddd3ef;--acc:#6a2fd0;--acc2:#c02672;--on:#fff;--gold:#8f5600;--bad:#b3261e;--good:#0f7a52;--disp:'Barlow Condensed',sans-serif}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#130b26;--card:#1f1438;--fg:#f4eeff;--mut:#b3a6d1;--line:#392a5e;--acc:#b490ff;--acc2:#ff7ab6;--on:#160b2c;--gold:#ffc857;--bad:#ff8a80;--good:#5fe0ac;color-scheme:dark}}
-:root[data-theme=dark]{--bg:#130b26;--card:#1f1438;--fg:#f4eeff;--mut:#b3a6d1;--line:#392a5e;--acc:#b490ff;--acc2:#ff7ab6;--on:#160b2c;--gold:#ffc857;--bad:#ff8a80;--good:#5fe0ac;color-scheme:dark}
-body{background:var(--bg);color:var(--fg);font:15px/1.45 Inter,system-ui,sans-serif}
-#app{max-width:620px;margin:auto;padding-block:16px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-h1,h2,h3{font-family:var(--disp);margin:0 0 8px;line-height:1.1}h1{font-size:34px}h2{font-size:24px}h3{font-size:19px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
-button,input,select{font:inherit;color:inherit;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:9px 12px;max-width:100%}
-button{cursor:pointer;font-weight:600}button:disabled{opacity:.35;cursor:default}
-.p{background:linear-gradient(120deg,var(--acc),var(--acc2));color:var(--on);border-color:transparent}
-.hero{background:linear-gradient(135deg,var(--tc,#4b1fa8),#170a33 80%);color:#fff;border:0}.hero .m{color:#ded4f5}
-.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px}.tabs button{white-space:nowrap;padding:7px 12px;border-radius:20px}
-.alert{background:var(--gold);color:var(--card);font-weight:600}
-textarea{font:inherit;width:100%;box-sizing:border-box;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px}
+/* layout: one phone column, bid dock pinned at the bottom, voice and chat float above it. single night-match theme */
+:root{--bg:#0c0818;--card:#191230;--card2:#231a42;--fg:#f6f3ff;--mut:#a99fca;--line:#362a5e;--acc:#21e6d0;--acc2:#8b5cff;--hot:#ff4d6d;--gold:#ffcf4a;--bad:#ff7a90;--good:#3ef0a0;--on:#07131a;--disp:'Saira Condensed','Barlow Condensed',system-ui,sans-serif;color-scheme:dark}
+body{background:radial-gradient(900px 420px at 50% -80px,#3b1f7a88,transparent),radial-gradient(500px 300px at 100% 30%,#0e7a7033,transparent),var(--bg);background-attachment:fixed;color:var(--fg);font:15px/1.45 Inter,system-ui,sans-serif}
+#app{max-width:560px;margin:auto;padding-block:12px calc(var(--dock,0px) + 80px);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--disp);font-style:italic;font-weight:800;margin:0 0 8px;line-height:1.05;text-transform:uppercase;letter-spacing:.3px}h1{font-size:46px}h2{font-size:28px}h3{font-size:20px}
+.card{background:linear-gradient(160deg,var(--card2),var(--card) 60%);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+button,input,select{font:inherit;color:inherit;border:1px solid var(--line);border-radius:12px;background:var(--card2);padding:10px 13px;max-width:100%}
+button{cursor:pointer;font-weight:600;transition:transform .08s}button:active:not(:disabled){transform:scale(.94)}button:disabled{opacity:.35;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.p{background:linear-gradient(110deg,var(--acc),#5aa9ff 55%,var(--acc2));color:var(--on);border-color:transparent;box-shadow:0 0 18px #21e6d055}
+.cta{display:block;width:100%;font:italic 800 26px var(--disp);text-transform:uppercase;padding:14px;margin:8px 0}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.grow{flex:1;min-width:0}
 .m{color:var(--mut);font-size:13px}.bad{color:var(--bad)}.good{color:var(--good)}
 label{display:block;font-size:13px;color:var(--mut);margin:8px 0 3px}label input,label select{width:100%;box-sizing:border-box;color:var(--fg)}
-.big{font:700 40px var(--disp);color:var(--gold);font-variant-numeric:tabular-nums}
-.name{font:700 34px var(--disp)}
-.tm{font:700 56px var(--disp);text-align:right;font-variant-numeric:tabular-nums}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;margin:8px 0}
-.stats b{display:block;font:700 24px var(--disp)}
-.list{max-height:320px;overflow:auto}.list label{display:flex;gap:8px;margin:0;padding:4px 0;color:var(--fg);align-items:center}.list label input{width:auto}
-table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}td:first-child,th:first-child{text-align:left}
-.scroll{overflow-x:auto}
-.pop{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}.pop .card{width:100%;max-width:420px;max-height:85vh;overflow:auto}
-.hero{border-radius:18px;border:2px solid var(--gold);box-shadow:0 8px 24px color-mix(in srgb,var(--tc,#6a2fd0) 45%,transparent)}.hero .name{font-size:42px}.hero button{background:#ffffff26;color:#ffd86b;border-color:#ffffff55;font-size:20px}
-.hero .stats span{background:#ffffff1f;border-radius:10px;padding:6px 0}
-.strip{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px}.chip{flex:0 0 auto;min-width:86px;display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:8px}
-.chip span:last-child{font-size:12px;color:var(--mut)}.chip.lead{border-color:var(--good)}.chip.out{opacity:.45}
-.badge{width:44px;height:44px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font:700 15px/1 var(--disp);border:2px solid #ffffffaa}.badge i{font-size:10px;font-style:normal}
-.bidbtn{display:block;width:100%;margin:8px 0;padding:14px;border:0;border-radius:14px;font:700 26px var(--disp);color:#fff;background:linear-gradient(120deg,#0b8a5a,#0a6fb8)}
-.gold{background:linear-gradient(120deg,#ffc857,#ff9d42);color:#251300;border:0}.passbtn{color:var(--bad);border-color:var(--bad)}
-.num{width:26px;height:26px;border-radius:50%;background:var(--acc);color:var(--on);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600}.nx{padding:4px 0}
-.auc>summary{cursor:pointer;padding:4px 0}.auc details{padding:4px 0}
-.emb{display:inline-flex;flex:0 0 auto}.emb svg{width:34px;height:40px}.bdg{position:relative;display:inline-flex}.bdg .emb svg{width:52px;height:61px}.bdg i{position:absolute;right:-6px;bottom:0;background:var(--gold);color:var(--card);border-radius:50%;width:18px;height:18px;font:700 11px/18px sans-serif;text-align:center}
+textarea{font:inherit;width:100%;box-sizing:border-box;background:var(--card2);color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:10px}
+details>summary{cursor:pointer}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px}.tabs button{border:0;background:none;padding:8px 2px;color:var(--mut)}.tabs button.p{background:var(--acc2);color:#fff;box-shadow:none}
+.big{font:italic 800 36px/1 var(--disp);color:var(--gold);font-variant-numeric:tabular-nums;text-shadow:0 0 22px #ffcf4a66}
+.name{font:italic 800 38px/1 var(--disp);text-transform:uppercase}
+.hero{position:relative;overflow:hidden;background:linear-gradient(135deg,var(--tc,#4b1fa8),#170c38 72%);border:2px solid color-mix(in srgb,var(--tc,#8b5cff) 55%,#fff);box-shadow:0 0 34px color-mix(in srgb,var(--tc,#8b5cff) 65%,transparent)}.hero .m{color:#e4dcfa}
+.hero .wm{position:absolute;right:-14px;top:26px;opacity:.2;pointer-events:none}.hero .wm svg{width:170px;height:200px}.hero>*:not(.wm){position:relative}
+.hero .name{font-size:34px;margin:2px 0}.hero{padding:10px 12px}.hero button{background:#ffffff22;color:var(--gold);border-color:#ffffff44;font-size:20px;padding:6px 12px}
+.hero.in{animation:slam .45s cubic-bezier(.2,1.4,.4,1)}@keyframes slam{from{transform:scale(1.14) translateY(-16px);opacity:0}}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;margin:8px 0;font-size:12px}
+.stats span{background:#0006;border-radius:10px;padding:5px 0}.stats b{display:block;font:italic 800 21px/1.1 var(--disp)}.stats span:last-child{background:var(--gold);color:#241600}
+.price{display:flex;align-items:center;gap:10px;border-color:var(--gold)}.price.flash{animation:flash .5s}@keyframes flash{from{background:#ffcf4a88;transform:scale(1.03)}}
+.ring{--p:1;width:64px;height:64px;flex:0 0 auto;border-radius:50%;background:conic-gradient(var(--acc) calc(var(--p)*1turn),#ffffff1c 0);display:grid;place-items:center}
+.ring b{width:52px;height:52px;border-radius:50%;background:var(--card);display:grid;place-items:center;font:italic 800 30px var(--disp);font-variant-numeric:tabular-nums}
+.ring.hot{background:conic-gradient(var(--hot) calc(var(--p)*1turn),#ffffff1c 0);animation:pulse .5s infinite alternate}@keyframes pulse{to{transform:scale(1.1);box-shadow:0 0 24px var(--hot)}}
+.strip{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px}.chip{flex:0 0 auto;min-width:70px;display:grid;grid-template-columns:auto auto;column-gap:8px;align-items:center;gap:1px;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:6px 8px;font-size:12px}
+.chip .bdg{grid-row:span 2}.chip b{font-size:13px;color:var(--gold)}.chip.lead{border-color:var(--good);box-shadow:0 0 16px #3ef0a066}.chip.out{opacity:.4;filter:grayscale(1)}
+.emb{display:inline-flex;flex:0 0 auto}.emb svg{width:34px;height:40px}.bdg{position:relative;display:inline-flex}.bdg .emb svg{width:40px;height:47px}.bdg i{position:absolute;right:-6px;bottom:0;background:var(--gold);color:#241600;border-radius:50%;width:17px;height:17px;font:700 11px/17px sans-serif;text-align:center}
+.badge{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:800 14px var(--disp)}
+.nexts{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}.nexts>div{flex:0 0 132px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px}.nexts button{width:100%;padding:3px;margin-top:4px;color:var(--gold)}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:12;background:#120c26f5;border-top:1px solid var(--line);padding:8px max(12px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}.dock>div{max-width:560px;margin:auto}
+.dock .price{padding:6px 12px;margin-bottom:6px}.bidbtn{padding:10px;border:0;border-radius:16px;font:italic 800 28px var(--disp);color:var(--on);background:linear-gradient(110deg,var(--good),var(--acc));box-shadow:0 0 22px #3ef0a077}
+.quick{display:flex;gap:6px;margin:6px 0}.quick button{flex:1;min-width:0;padding:6px 2px}.dock input,.dock .gold{padding-block:7px}
+.gold{background:linear-gradient(120deg,#ffcf4a,#ff9d42);color:#251300;border:0}.passbtn{color:var(--bad);border-color:var(--bad)}
+.list{max-height:300px;overflow:auto}.list label{display:flex;gap:8px;margin:0;padding:4px 0;color:var(--fg);align-items:center}.list label input{width:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}td:first-child,th:first-child{text-align:left}.scroll{overflow-x:auto}
+.alert{background:var(--gold);color:#241600;font-weight:600}.auc details{padding:4px 0}
+.pop{position:fixed;inset:0;background:#000c;display:flex;align-items:center;justify-content:center;padding:16px;z-index:40}.pop .card{width:100%;max-width:420px;max-height:85vh;overflow:auto}
+#social{position:relative;z-index:30}.fabs{position:fixed;left:0;right:0;top:0;display:flex;justify-content:flex-end;align-items:center;gap:8px;background:#0c0818f2;border-bottom:1px solid var(--line);padding:calc(6px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 6px 16px}.fabs span{margin-right:auto;font:italic 800 18px var(--disp);color:var(--gold)}body.room #app{padding-top:64px}
+.fab{width:42px;height:42px;border-radius:50%;font-size:21px;padding:0;position:relative;box-shadow:0 4px 14px #0009}.fab.live{background:var(--good);color:var(--on)}.fab i{position:absolute;top:-3px;right:-3px;background:var(--hot);color:#fff;border-radius:10px;min-width:18px;font:700 11px/18px sans-serif}
+.sheet{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:2px solid var(--acc2);border-radius:18px 18px 0 0;padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px))}.sheet>*{max-width:540px;margin-left:auto;margin-right:auto}
+.msgs{height:34vh;overflow:auto;margin-bottom:8px}.msg{margin:4px 0;overflow-wrap:anywhere}.msg b{color:var(--acc)}
+.taunts{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px}.taunts button{white-space:nowrap;padding:6px 10px;border-radius:20px}
+.voice{font-size:12px;color:var(--good);margin-bottom:6px}
+.toast{position:fixed;left:16px;right:16px;top:calc(62px + env(safe-area-inset-top,0px));background:var(--card2);border:1px solid var(--acc);border-radius:14px;padding:8px 12px;pointer-events:none;overflow-wrap:anywhere}
+.float{position:fixed;bottom:30%;font-size:46px;pointer-events:none;animation:rise 2.2s ease-out forwards}@keyframes rise{to{transform:translateY(-45vh) scale(1.6);opacity:0}}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:35;display:grid;place-items:center;overflow:hidden}#fx:empty{display:none}
+.stamp{background:#0c0818ee;border:4px solid var(--gold);border-radius:22px;padding:18px 26px;text-align:center;transform:rotate(-5deg);animation:slam .35s cubic-bezier(.2,1.6,.4,1);max-width:86vw}
+.stamp h1{font-size:64px;color:var(--gold);margin:0}.stamp.un{border-color:var(--hot)}.stamp.un h1{color:var(--hot)}
+.conf{position:absolute;top:-20px;width:9px;height:15px;animation:fall 1.6s linear forwards}@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:ital,wght@0,700;1,800&family=Inter:wght@400;600&display=swap">
 </head>
 <body>
 <div id="app"></div>
@@ -61,7 +79,7 @@ const snap=(id,v)=>({id,exists:v!=null,data:()=>v==null?undefined:JSON.parse(v)}
 const doc=p=>({set:d=>r(p+'/_v').set(JSON.stringify(d)),delete:()=>r(p).remove(),
  onSnapshot:(f,err)=>{const x=r(p+'/_v'),h=s=>f(snap(p.split('/').pop(),s.val()));x.on('value',h,err);return()=>x.off('value',h)}});
 const list=s=>{const docs=[];s.forEach(c=>{const v=c.child('_v').val();if(v!=null)docs.push(snap(c.key,v))});return {docs}};
-const db={doc,clear:p=>r(p).remove(),collection:p=>({doc:id=>doc(p+'/'+id),get:async()=>list(await r(p).once('value')),
+const db={doc,clear:p=>r(p).remove(),gone:p=>r(p).onDisconnect().remove(),collection:p=>({doc:id=>doc(p+'/'+id),get:async()=>list(await r(p).once('value')),
  onSnapshot:(f,err)=>{const x=r(p),h=s=>f(list(s));x.on('value',h,err);return()=>x.off('value',h)}})};
 window.claude={use:async n=>{const uid=await ready;return n==='db'?db:n==='user'?{id:async()=>uid}:null}};
 })();
@@ -147,7 +165,7 @@ function startLot(){clearTimeout(nextT);S.phase='live';S.bid=null;S.bids=[];netM
 function finishLot(){const p=lot();S.phase='sold';
  if(S.bid){const t=team(S.bid.team);t.purse-=S.bid.amt;t.players.push({i:S.queue[S.pos],price:S.bid.amt});S.last='SOLD to '+t.label+' for '+money(S.bid.amt)}
  else{S.unsold.push(S.queue[S.pos]);S.last='UNSOLD'}
- S.log.push({n:p.n,team:S.bid?team(S.bid.team).label:'',price:S.bid?S.bid.amt:0,round:S.round});commit();clearTimeout(nextT);nextT=setTimeout(advance,2500)}
+ S.log.push({n:p.n,team:S.bid?team(S.bid.team).label:'',price:S.bid?S.bid.amt:0,round:S.round});commit();clearTimeout(nextT);nextT=setTimeout(advance,2000)}
 function advance(){if(S.phase!=='sold')return;if(S.brk){S.brk=false;S.phase='bvote';S.bvotes={};return commit()}next()}
 function next(){if(S.pos+1<S.queue.length){S.pos++;return startLot()}endRound()}
 function breakVote(force){const n=S.teams.length,v=Object.values(S.bvotes),yes=v.filter(Boolean).length;
@@ -170,7 +188,7 @@ function act(tid,a){const t=team(tid);if(!t)return;
  else if(a.type==='pass'){if(S.passed.includes(tid)||S.bid?.team===tid)return;S.passed.push(tid)}
  const others=S.teams.filter(x=>canBid(x));
  if(!others.length)return finishLot();commit()}
-setInterval(()=>{if(!S||(S.phase!=='live'&&S.phase!=='break'))return;const ms=S.paused?S.remain:deadline-Date.now();const el=document.getElementById('tm');if(el)el.textContent=Math.max(0,Math.ceil(ms/1000));if(host&&!S.paused&&ms<=0){if(S.phase==='break')next();else finishLot()}},200);
+setInterval(()=>{if(!S||(S.phase!=='live'&&S.phase!=='break'))return;const ms=S.paused?S.remain:deadline-Date.now();const el=document.getElementById('tm');if(el){const sec=Math.max(0,Math.ceil(ms/1000));if(el.textContent!==String(sec)&&sec&&sec<=3&&S.phase==='live')beep(880,.08);el.textContent=sec;const ring=document.getElementById('ring');if(ring){ring.style.setProperty('--p',Math.max(0,Math.min(1,ms/(S.cfg.timer*1000))));ring.classList.toggle('hot',sec<=3)}}if(host&&!S.paused&&ms<=0){if(S.phase==='break')next();else finishLot()}},200);
 
 /* teams and rooms */
 const dup=(base,n)=>n?base+' '+'AB'[n-1]:base;
@@ -210,21 +228,24 @@ function rate(t){const ps=t.players.map(p=>S.pool[p.i]).filter(p=>p.bt!=null);
 const btn=(a,label,v='',cls='',dis=false)=>`<button data-a="${a}" data-v="${esc(v)}" class="${cls}" ${dis?'disabled':''}>${label}</button>`;
 const inp=(id,label,def,type='text')=>`<label>${label}<input id="${id}" type="${type}" value="${esc(ui[id]??def)}" ${type==='number'?'inputmode="numeric" min="0"':''}></label>`;
 const val=(id,def)=>ui[id]??def;
-function home(){const live=store.get('live',null);return `<h1>Friends Auction Room</h1><p class="m">Up to 10 bidders. IPL teams or your own league.</p>
-<div class="card"><h2>Host an auction</h2><div class="row">${btn('new','IPL auction','ipl','p')}${btn('new','Gindodiya Premier League','gpl','p')}</div></div>
-<div class="card"><h2>Join a friend</h2>${inp('jn','Your name','')}${inp('jc','4-digit room code','')}<p>${btn('join','Join room','','p',!db)}</p>${db?'':'<p class="m">Joining from another phone is not available in this view. Check your internet, then reload this page.</p>'}</div>
+function home(){const live=store.get('live',null);return `<h1>Friends<br><span style="color:var(--acc)">Auction</span> Arena</h1><p class="m">Bid, talk and build your squad with your friends.</p>
+<div class="card">${btn('new','⚡ Host IPL auction','ipl','p cta')}${btn('new','🏆 Gindodiya Premier League','gpl','gold cta')}</div>
+<div class="card"><h3>Join your friend</h3>${inp('jn','Your name',store.get('name',''))}${inp('jc','4-digit room code','')}${btn('join','Join room','','p cta',!db)}${db?'':'<p class="m">Joining from another phone is not available in this view.</p>'}</div>
 <div class="row">${live&&live.S.phase!=='done'?btn('resume','Resume last auction'):''}${btn('hist','History')}</div>`}
 function setup(){const ipl=S.mode==='ipl';return `<h2>${ipl?'IPL auction':'Gindodiya Premier League'}: setup</h2>
-${ipl?`<div class="card"><h3>Auction type</h3><div class="row">${btn('mega','Mini auction','',S.mega?'':'p')}${btn('mega','Mega auction','1',S.mega?'p':'')}</div>${S.mega?`<div class="row">${btn('rett',S.retOn?'Retention: on':'Retention: off','',S.retOn?'p':'')}</div>${S.retOn?inp('slabs','Retention prices in Cr, 1st to 5th','18,14,11,18,14'):''}`:''}</div>`:''}<div class="card"><h3>Phones</h3><div class="row">${btn('multi','Everyone on own phone','1',S.multi?'p':'',!db)}${btn('multi','Host phone only','',S.multi?'':'p')}</div>${db?'':'<p class="m">Multiplayer is not available in this view.</p>'}
-${inp('purse',ipl?'Purse per team (in Cr)':'Purse per team',ipl?120:1000,'number')}${inp('base',ipl?'Base price (in Lakh)':'Base price',ipl?50:20,'number')}${inp('timer','Seconds on the clock (resets after each bid)',10,'number')}${inp('max','Maximum players per team',ipl?25:15,'number')}</div>
+${ipl?`<div class="card"><h3>How long to play?</h3><div class="row">${[['30','⚡ Quick: 30'],['60','Medium: 60'],['0','All players']].map(([v,n])=>btn('len',n,v,String(S.len)===v?'p':'')).join('')}</div><p class="m">Quick picks a mix of top players, about 10 minutes.</p></div>`:''}<div class="card"><h3>Phones</h3><div class="row">${btn('multi','Everyone on own phone','1',S.multi?'p':'',!db)}${btn('multi','Host phone only','',S.multi?'':'p')}</div>${db?'':'<p class="m">Multiplayer is not available in this view.</p>'}</div>
+${ipl?btn('lobby','Next: pick teams →','','p cta'):''}
+<details class="card" ${ipl?'':'open'}><summary><b>${ipl?'Rules and players (optional)':'Rules and players'}</b></summary>
+${ipl?`<div><h3>Auction type</h3><div class="row">${btn('mega','Mini auction','',S.mega?'':'p')}${btn('mega','Mega auction','1',S.mega?'p':'')}</div>${S.mega?`<div class="row">${btn('rett',S.retOn?'Retention: on':'Retention: off','',S.retOn?'p':'')}</div>${S.retOn?inp('slabs','Retention prices in Cr, 1st to 5th','18,14,11,18,14'):''}`:''}</div>`:''}<div>
+${inp('purse',ipl?'Purse per team (in Cr)':'Purse per team',ipl?120:1000,'number')}${inp('base',ipl?'Base price (in Lakh)':'Base price',ipl?50:20,'number')}${inp('timer','Seconds on the clock (resets after each bid)',8,'number')}${inp('max','Maximum players per team',ipl?25:15,'number')}</div>
 <div class="card"><h3>Players to auction: <span id="cnt">${S.pool.filter(p=>p.on).length}</span></h3>
 ${ipl?`<div class="row">${btn('all','Select all','1')}${btn('all','Clear all','')}</div><label>Show team<select id="flt"><option value="">All teams</option>${Object.entries(TEAMS).map(([k,v])=>`<option value="${k}" ${ui.flt===k?'selected':''}>${v}</option>`).join('')}</select></label>`:''}
 <div class="list">${S.pool.map((p,i)=>ipl&&ui.flt&&p.t!==ui.flt?'':`<label><input type="checkbox" data-pick="${i}" ${p.on?'checked':''}><span class="grow">${esc(p.n)}${p.t?` <span class="m">${p.t}</span>`:''}</span>${btn('delp','Remove',i)}</label>`).join('')}</div>
 ${inp('pn','Add player (names can be separated by commas)','')}
 <div class="row">${['bt','bw','f'].map((k,i)=>`<span class="grow">${inp(k,['Batting','Bowling','Fielding'][i]+' /100','','number')}</span>`).join('')}</div>
 <label>Role<select id="role">${Object.entries(ROLE).map(([k,v])=>`<option value="${k}" ${ui.role===k?'selected':''}>${v}</option>`).join('')}</select></label>
-<p class="m">${ipl?'':'Your players are saved on this phone until you remove them. '}Ratings and role are optional. They are used for team comparison.</p>${btn('addp','Add player')}</div>
-<div class="row">${btn('lobby','Next: teams','','p')}${btn('home','Cancel')}</div>`}
+<p class="m">${ipl?'':'Your players are saved on this phone until you remove them. '}Ratings and role are optional. They are used for team comparison.</p>${btn('addp','Add player')}</div></details>
+<div class="row">${ipl?'':btn('lobby','Next: teams →','','p cta')}${btn('home','Cancel')}</div>`}
 function teamPicker(action){const list=S.mode==='ipl'?Object.values(TEAMS):[];return `<table>${list.map(n=>{const c=slots(n);return `<tr><td style="white-space:normal"><div class="row" style="flex-wrap:nowrap">${emblem(n)}<span>${n}</span></div></td>${[0,1,2].map(i=>`<td>${btn(action,['Pick','A','B'][i],n,i<c?'p':'',i!==c||S.teams.length>=10)}</td>`).join('')}</tr>`}).join('')}</table>`}
 function lobby(){const mine=my();let h=`<h2>Teams (${S.teams.length}/10)</h2>`;
  if(S.multi&&host)h+=`<div class="card">Room code<div class="big">${code}</div><p class="m">Friends open this same link, tap Join and enter the code. Keep this phone open: it runs the auction.</p></div>`;
@@ -243,26 +264,37 @@ const squadCard=t=>`<div class="card"><h3>${esc(t.label)} <span class="m">${esc(
 const purseBoard=()=>`<div class="card scroll"><h3>Purse board</h3><table><tr><th>Team</th><th>Left</th><th>Players</th></tr>${[...S.teams].sort((a,b)=>b.purse-a.purse).map(t=>`<tr><td>${esc(t.label)}</td><td>${money(t.purse)}</td><td>${t.players.length}</td></tr>`).join('')}</table></div>`;
 const logView=()=>`<div class="card"><h3>Bids on this player</h3>${(S.bids||[]).slice().reverse().map(b=>`<div class="row"><span class="grow">${esc(b.team)}</span>${money(b.amt)}</div>`).join('')||'<p class="m">No bids yet.</p>'}</div><div class="card"><h3>Sold and unsold</h3>${S.log.slice().reverse().map(x=>`<div class="row"><span class="grow">${esc(x.n)}</span><span class="m">${x.team?esc(x.team)+' '+money(x.price):'Unsold'}</span></div>`).join('')||'<p class="m">Nothing yet.</p>'}</div>`;
 const badge=t=>{const sfx=t.label!==t.base?t.label.slice(-1):'';return emblem(t.base)?`<span class="bdg">${emblem(t.base)}${sfx?'<i>'+esc(sfx)+'</i>':''}</span>`:`<span class="badge" style="background:#6a2fd0">${esc(t.base.slice(0,3).toUpperCase())}</span>`};
-const strip=()=>`<div class="m">${S.teams.length} bidder${S.teams.length>1?'s':''}</div><div class="strip">${S.teams.map(t=>`<div class="chip${S.bid?.team===t.id?' lead':''}${S.passed.includes(t.id)?' out':''}">${badge(t)}<b>${money(t.purse)}</b><span>${esc(t.owner)}</span></div>`).join('')}</div>`;
-const upNext=()=>{const q=S.queue.slice(S.pos+1,S.pos+6);return `<div class="card"><h3>Next 5 players</h3>${q.map((i,k)=>{const p=S.pool[i];return `<div class="row nx"><span class="num">${k+1}</span><span class="grow">${esc(p.n)} <span class="m">${p.t||''} · ${setOf(p)}</span></span>${starBtn(p.n)}</div>`}).join('')||'<p class="m">This is the last player.</p>'}</div>`};
+const strip=()=>`<div class="strip">${S.teams.map(t=>`<div class="chip${S.bid?.team===t.id?' lead':''}${S.passed.includes(t.id)?' out':''}">${badge(t)}<b>${money(t.purse)}</b><span>${esc(t.owner)}</span></div>`).join('')}</div>`;
+const upNext=()=>{const q=S.queue.slice(S.pos+1,S.pos+6);return q.length?`<h3>Next ${q.length}</h3><div class="nexts">${q.map(i=>{const p=S.pool[i];return `<div><b>${esc(p.n)}</b><div class="m">${p.t||''} ${ovr(p)??''}</div>${starBtn(p.n)}</div>`}).join('')}</div>`:''};
+function shortList(q,n){if(!n||q.length<=n)return q;const share={b:.28,w:.12,a:.22,s:.24,p:.14},score=new Map(q.map(i=>[i,(ovr(S.pool[i])??70)+Math.random()*12])),sorted=[...q].sort((a,b)=>score.get(b)-score.get(a)),out=[];
+ for(const [r,f] of Object.entries(share))out.push(...sorted.filter(i=>S.pool[i].r===r).slice(0,Math.floor(n*f)));
+ for(const i of sorted){if(out.length>=n)break;if(!out.includes(i))out.push(i)}return out}
+const raises=()=>S.mode==='ipl'?[100,200,500]:[10,50,100];
+function controls(t,dock){const passed=S.passed.includes(t.id),lead=S.bid?.team===t.id,cur=S.bid?S.bid.amt:S.cfg.base;
+ const passBtn=btn('pass',passed?'Passed':'Pass',t.id,'passbtn',passed||lead);
+ return (dock?'':`<div class="row" style="flex-wrap:nowrap;margin-bottom:6px">${emblem(t.base)}<span class="grow"><b>${esc(t.label)}</b><div class="m">${money(t.purse)} left · ${t.players.length}/${S.cfg.max}${passed?' · <span class="bad">Passed</span>':lead?' · <span class="good">You lead</span>':''}</div></span></div>`)+`
+ <div class="row" style="flex-wrap:nowrap"><button data-a="bid" data-v="${esc(t.id)}" class="bidbtn grow" ${!canBid(t,minBid())?'disabled':''}>${lead?'YOU LEAD 👑':'BID '+money(minBid())}</button>${passBtn}</div>
+ <div class="quick">${raises().map(d=>btn('raise','+'+money(d),t.id+'|'+d,'',!canBid(t,cur+d))).join('')}</div>
+ <div class="row" style="flex-wrap:nowrap"><input id="a${t.id}" type="number" inputmode="decimal" step="any" class="grow" style="width:0" placeholder="${S.mode==='ipl'?'Any amount in Cr':'Any amount'}" value="${esc(ui['a'+t.id]??'')}">${btn('mbid','Custom bid',t.id,'gold',!canBid(t))}</div>`}
+let lastLot='',lastBid='';
 function live(){const p=lot(),sold=S.phase==='sold';const ms=Math.max(0,deadline-Date.now()),mine=my();
  const key=S.id+S.round+'-'+S.pos;if(!sold&&stars[p.n]&&vibed!==key){vibed=key;try{navigator.vibrate?.(2000)}catch(e){}}
- const tabs=[['auction','Auction'],...(mine?[['mine','My squad']]:[]),['all','All squads'],['sets','Sets'],['plan','Strategy'],['log','Bids']];
+ const tabs=[['auction','Auction'],['all','Squads'],['sets','Players'],['plan','My plan']];
  let h=`<div class="tabs">${tabs.map(([k,n])=>btn('tab',n,k,tab===k?'p':'')).join('')}</div>`+(stars[p.n]&&!sold?'<div class="card alert">★ Your starred player is up</div>':'');
- const clock=sold?'':`<div class="tm" id="tm">${Math.ceil(ms/1000)}</div>`;
- if(tab==='auction'){const lim=+limits[p.n]*(S.mode==='ipl'?100:1);
- h+=strip()+`<div class="card hero" style="--tc:${TC[p.t]||'#6a2fd0'}"><div class="row"><span class="m grow">${setOf(p)} set · Player ${S.pos+1} of ${S.queue.length} · Round ${S.round}</span>${starBtn(p.n)}</div><div class="name">${esc(p.n)}</div><div class="m">${ROLE[p.r||'']}${p.t?' · '+TEAMS[p.t]:''}</div>${lastLine(p)}${stats(p)}</div>
-<div class="card row"><div class="grow"><div class="m">${S.bid?'Highest: '+esc(team(S.bid.team).label):'No bid yet. Base '+money(S.cfg.base)}</div><div class="big">${money(S.bid?S.bid.amt:S.cfg.base)}</div>${lim?`<div class="${minBid()>lim?'bad':'m'}">${minBid()>lim?'Next bid is over your limit of ':'Your limit '}${money(lim)}</div>`:''}</div>${clock}</div>`;
- }else{h+=`<div class="card row"><div class="grow"><b>${esc(p.n)}</b><div class="m">${money(S.bid?S.bid.amt:S.cfg.base)} ${S.bid?esc(team(S.bid.team).label):'base'}</div></div>${clock}</div>`;
-  h+=tab==='mine'&&mine?squadCard(mine):tab==='all'?purseBoard()+S.teams.map(squadCard).join(''):tab==='sets'?setsView():tab==='plan'?planView():logView()}
- if(sold)h+=`<div class="card name">${esc(S.last)}</div>`;
- else if(tab==='auction'){const list=S.multi?(mine?[mine]:[]):S.teams;
-  h+=list.map(t=>{const passed=S.passed.includes(t.id),lead=S.bid?.team===t.id,no=!canBid(t);
-  return `<div class="card"><div class="row"><span class="grow"><b>${esc(t.label)}</b> <span class="m">${esc(t.owner)} · ${money(t.purse)} · ${t.players.length}/${S.cfg.max}</span></span>${passed?'<span class="bad">Passed</span>':lead?'<span class="good">Leading</span>':''}</div>
-  <button data-a="bid" data-v="${esc(t.id)}" class="bidbtn" ${!canBid(t,minBid())?'disabled':''}>BID ${money(minBid())}</button>
-  <div class="row"><input id="a${t.id}" type="number" inputmode="decimal" step="any" class="grow" style="width:0" placeholder="${S.mode==='ipl'?'Your bid in Cr':'Your bid'}" value="${esc(ui['a'+t.id]??'')}">${btn('mbid','Custom bid',t.id,'gold',!canBid(t))}${btn('pass','Pass',t.id,'passbtn',passed||lead)}</div></div>`}).join('')||'<p class="m">You are watching.</p>'}
- if(tab==='auction')h+=upNext();
+ const clock=sold?'':`<div class="ring${ms<=3000?' hot':''}" id="ring" style="--p:${Math.min(1,ms/(S.cfg.timer*1000))}"><b id="tm">${Math.ceil(ms/1000)}</b></div>`;
+ const bk=key+(S.bid?.amt||''),enter=key!==lastLot?' in':'',flash=bk!==lastBid&&S.bid?' flash':'';lastLot=key;lastBid=bk;
+ const lim=+limits[p.n]*(S.mode==='ipl'?100:1);
+ const price=`<div class="card price${flash}"><div class="grow"><div class="m">${S.bid?'🔥 '+esc(team(S.bid.team).label)+' leads':'No bid yet · base price'}${mine?' · you have '+money(mine.purse):''}</div><div class="big">${money(S.bid?S.bid.amt:S.cfg.base)}</div>${lim?`<div class="${minBid()>lim?'bad':'m'}">${minBid()>lim?'Over your limit of ':'Your limit '}${money(lim)}</div>`:''}</div>${clock}</div>`;
+ const list=S.multi?(mine?[mine]:[]):S.teams;
+ if(tab==='auction'){
+  const docked=S.multi&&mine&&!sold;h+=strip()+(docked?'':price)+`<div class="card hero${enter}" style="--tc:${TC[p.t]||'#6a2fd0'}"><span class="wm">${p.t?emblem(TEAMS[p.t]):''}</span><div class="row"><span class="m grow">${setOf(p)} · ${S.pos+1}/${S.queue.length}${S.round>1?' · Round '+S.round:''}</span>${starBtn(p.n)}</div><div class="name">${esc(p.n)}</div><div class="m">${ROLE[p.r||'']}${p.t?' · '+TEAMS[p.t]:''}</div>${stats(p)}${lastLine(p)}</div>`;
+  if(!S.multi&&!sold)h+=list.map(t=>`<div class="card">${controls(t)}</div>`).join('');
+  h+=upNext();
+ }else{h+=`<div class="m">${esc(p.n)}</div>`+price;
+  h+=tab==='all'?purseBoard()+[...S.teams].sort((a,b)=>(b===mine)-(a===mine)).map(squadCard).join(''):tab==='sets'?setsView():planView()+logView()}
+ if(S.multi&&!mine&&!host)h+='<p class="m">You are watching.</p>';
  if(host)h+=`<div class="row">${btn('brk',S.brk?'Break vote after this player':'Call 1-min break','','',!!S.brk)}${btn('end','End auction')}</div>`;
+ if(S.multi&&mine&&!sold&&tab==='auction')h+=`<div class="dock"><div>${price}${controls(mine,true)}</div></div>`;
  return h}
 function bvote(){const n=S.teams.length,v=S.bvotes,list=S.multi?(my()?[my()]:[]):S.teams;
  return purseBoard()+`<div class="pop"><div class="card"><h2>1-minute strategy break?</h2><p class="m">${Math.ceil(n/2)} or more yes votes out of ${n} will pause.</p>${list.map(t=>`<div class="row"><span class="grow">${esc(t.label)}</span>${t.id in v?`<b>${v[t.id]?'Yes':'No'}</b>`:btn('byes','Yes',t.id,'p')+btn('bno','No',t.id)}</div>`).join('')}${host?'<p>'+btn('bforce','Close voting now')+'</p>':''}</div></div>`}
@@ -298,15 +330,80 @@ function render(){const f=document.activeElement,fid=f&&f.id,y=document.querySel
  let h=view==='home'?home():view==='hist'?hist():view==='setup'?setup():!S?btn('home','Back'):({lobby,live,sold:live,bvote,break:brk,vote,done:result})[S.phase]();
  $.innerHTML=(netMsg?`<div class="card bad">${esc(netMsg)}</div>`:'')+h;
  document.querySelectorAll('details').forEach((d,i)=>d.open=!!open[i]);const l=document.querySelector('.list');if(l&&y)l.scrollTop=y;
- if(fid){const e=document.getElementById(fid);if(e){e.focus({preventScroll:true})}}}
+ if(fid){const e=document.getElementById(fid);if(e){e.focus({preventScroll:true})}}
+ effects();social();const dk=document.querySelector('.dock');document.documentElement?.style.setProperty('--dock',(dk?.offsetHeight||0)+'px')}
 
+/* sounds and moments */
+let ac=null,muted=store.get('muted',false),fxKey='',wasLead=false;
+function beep(f,d,type='square',when=0){if(muted)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume?.();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+when;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}}
+const dom=id=>{if(!document.body)return null;let e=document.getElementById(id);if(!e){e=document.createElement('div');e.id=id;document.body.appendChild(e)}return e};
+let bidSeen='';
+function effects(){if(!S||view!=='game'){return}const mine=my();
+ const bk=S.id+S.round+'-'+S.pos+'-'+(S.bid?.amt||'');if(S.phase==='live'&&S.bid&&bk!==bidSeen){beep(520,.09,'triangle');beep(780,.09,'triangle',.07)}bidSeen=bk;
+ const lead=!!mine&&S.bid?.team===mine.id;if(wasLead&&!lead&&S.phase==='live'&&S.bid){try{navigator.vibrate?.(250)}catch(e){}toast('⚠️ Outbid by '+team(S.bid.team).label)}wasLead=lead;
+ const k=S.id+S.round+'-'+S.pos;if(S.phase!=='sold'||fxKey===k)return;fxKey=k;const box=dom('fx');if(!box)return;const p=lot(),b=S.bid,t=b&&team(b.team);
+ box.innerHTML=`<div class="stamp${b?'':' un'}">${t?emblem(t.base):''}<h1>${b?'SOLD!':'UNSOLD'}</h1><div class="name">${esc(p.n)}</div>${t?`<h2>${esc(t.label)} · ${money(b.amt)}</h2>`:''}</div>`+(b?Array.from({length:40},(_,i)=>`<span class="conf" style="left:${Math.random()*100}%;animation-delay:${Math.random()*.5}s;background:${['#ffcf4a','#21e6d0','#ff4d6d','#8b5cff'][i%4]}"></span>`).join(''):'');
+ beep(160,.18);beep(110,.3,'square',.16);if(b){beep(660,.12,'triangle',.4);beep(990,.2,'triangle',.52)}setTimeout(()=>{box.innerHTML=''},1800)}
+/* chat and voice: rooms/<code>/chat, /v (who is in voice), /sig (call setup) */
+let soc=null,msgs=[],chatOpen=false,unread=0,mic=null,micOn=false,peers={},audios={},vlist={},sid='',deaf=false;
+const TAUNTS=['🔥','😂','👏','😱','💸','Too costly!','Mine!','Pass it bro','Purse check 👀','What a buy!'];
+const myName=()=>my()?.owner||joinName||(host?'Host':'Friend');
+function toast(x){const e=dom('toast');if(!e)return;e.className='toast';e.textContent=x;e.hidden=false;clearTimeout(e._t);e._t=setTimeout(()=>e.hidden=true,2600)}
+function floatEmoji(x){if(!document.body)return;const e=document.createElement('div');e.className='float';e.textContent=x;e.style.left=10+Math.random()*70+'%';document.body.appendChild(e);setTimeout(()=>e.remove(),2300)}
+function social(){const root=dom('social');if(!root)return;
+ if(!(S&&view==='game'&&S.multi&&code&&db)){if(!soc){root.innerHTML='';document.body.classList?.remove('room')}return}
+ if(soc!==code){socialStop();soc=code;sid=rid();const since=Date.now()-3600000;let first=true;
+  unsub.push(db.collection('rooms/'+code+'/chat').onSnapshot(q=>{const all=q.docs.map(d=>({id:d.id,...d.data()})).filter(m=>m.at>since).sort((a,b)=>a.at-b.at).slice(-60);const known=new Set(msgs.map(m=>m.id));
+   if(!first)all.filter(m=>!known.has(m.id)&&m.by!==me).forEach(m=>{if([...m.text].length<=2)floatEmoji(m.text);else if(!chatOpen)toast(m.name+': '+m.text);if(!chatOpen){unread++;beep(1200,.05,'sine')}});first=false;msgs=all;drawSocial()},()=>{}));
+  unsub.push(db.collection('rooms/'+code+'/v').onSnapshot(q=>{vlist=Object.fromEntries(q.docs.map(d=>[d.id,d.data()]));syncPeers();drawSocial()},()=>{}));
+  document.body.classList?.add('room');drawSocial()}}
+function drawSocial(){const root=dom('social');if(!root||!soc)return;const old=document.getElementById('chatin'),draft=old?.value||'',had=document.activeElement===old;
+ const names=Object.values(vlist).map(v=>v.name);
+ root.innerHTML=chatOpen?`<div class="sheet"><div class="row"><h3 class="grow">Room chat</h3><button data-s="sound">${muted?'🔕 Sounds off':'🔔 Sounds on'}</button><button data-s="close">✕</button></div>
+ <div class="voice">${names.length?'🎙️ In voice: '+esc(names.join(', ')):'Nobody is in voice yet.'}</div>
+ <div class="msgs" id="msgs">${msgs.map(m=>`<div class="msg"><b>${esc(m.name)}</b> ${esc(m.text)}</div>`).join('')||'<p class="m">Say hi, or start the trash talk.</p>'}</div>
+ <div class="taunts">${TAUNTS.map(t=>`<button data-s="say" data-t="${esc(t)}">${t}</button>`).join('')}</div>
+ <div class="row" style="flex-wrap:nowrap"><input id="chatin" class="grow" style="width:0" maxlength="120" placeholder="Message" value="${esc(draft)}"><button data-s="send" class="p">Send</button></div></div>`
+ :`<div class="fabs"><span>ROOM ${esc(soc)}</span><button class="fab${mic&&micOn?' live':''}" data-s="mic" aria-label="Microphone">${!mic?'🎧':micOn?'🎙️':'🔇'}</button>${mic?`<button class="fab" data-s="deaf" aria-label="Speaker">${deaf?'🔈':'🔊'}</button><button class="fab" data-s="leave" aria-label="Leave voice">📴</button>`:''}<button class="fab" data-s="open" aria-label="Chat">💬${unread?`<i>${unread}</i>`:''}</button></div>`;
+ const m=document.getElementById('msgs');if(m)m.scrollTop=m.scrollHeight;if(had)document.getElementById('chatin')?.focus()}
+async function say(text){text=String(text).trim().slice(0,120);if(!text||!soc)return;if([...text].length<=2)floatEmoji(text);try{await db.doc('rooms/'+soc+'/chat/'+Date.now()+'-'+rid()).set({by:me,name:myName(),text,at:Date.now()})}catch(e){toast('Message not sent. Check your internet.')}}
+async function joinVoice(){if(mic||!soc)return;if(!navigator.mediaDevices?.getUserMedia||!window.RTCPeerConnection){return toast('Voice does not work in this browser. Open the link in Chrome.')}
+ const room=soc;try{mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}catch(e){return toast('Allow the microphone to talk.')}
+ micOn=true;sid=rid();try{await db.gone?.('rooms/'+room+'/v/'+me);await db.doc('rooms/'+room+'/v/'+me).set({name:myName(),sid})}catch(e){toast('Could not join voice.')}
+ unsub.push(db.collection('rooms/'+room+'/sig/'+me).onSnapshot(q=>q.docs.forEach(d=>signal(d.id,d.data())),()=>{}));syncPeers();drawSocial();toast('You are in voice. Tap 🎙️ to mute.')}
+function drop(id){peers[id]?.pc.close();delete peers[id];audios[id]?.remove();delete audios[id]}
+function syncPeers(){Object.keys(peers).forEach(id=>{if(!vlist[id]||vlist[id].sid!==peers[id].sid)drop(id)});if(!mic)return;
+ Object.entries(vlist).forEach(([id,v])=>{if(id!==me&&!peers[id]&&me<id)call(id,v.sid)})}
+function peer(id,theirs){drop(id);const pc=new RTCPeerConnection({iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}]});peers[id]={pc,sid:theirs};
+ mic.getTracks().forEach(t=>pc.addTrack(t,mic));
+ pc.ontrack=e=>{let a=audios[id];if(!a){a=audios[id]=document.createElement('audio');a.autoplay=true;document.body.appendChild(a)}a.srcObject=e.streams[0];a.muted=deaf;a.play().catch(()=>{})};
+ pc.onconnectionstatechange=()=>{if(pc.connectionState==='failed')toast('Voice could not connect to '+(vlist[id]?.name||'a friend')+'. Try the same Wi-Fi.')};return pc}
+const gathered=pc=>new Promise(ok=>{if(pc.iceGatheringState==='complete')return ok();pc.addEventListener('icegatheringstatechange',()=>pc.iceGatheringState==='complete'&&ok());setTimeout(ok,2000)});
+const post=(to,to_sid,type,sdp)=>db.doc('rooms/'+soc+'/sig/'+to+'/'+me).set({type,sdp,from:sid,to:to_sid});
+async function call(id,theirs){try{const pc=peer(id,theirs);await pc.setLocalDescription(await pc.createOffer());await gathered(pc);await post(id,theirs,'offer',pc.localDescription.sdp)}catch(e){drop(id)}}
+async function signal(id,m){if(!mic||!m||m.to!==sid)return;try{
+ if(m.type==='offer'){if(peers[id]?.sid===m.from)return;const pc=peer(id,m.from);await pc.setRemoteDescription({type:'offer',sdp:m.sdp});await pc.setLocalDescription(await pc.createAnswer());await gathered(pc);await post(id,m.from,'answer',pc.localDescription.sdp)}
+ else if(peers[id]?.sid===m.from&&peers[id].pc.signalingState==='have-local-offer')await peers[id].pc.setRemoteDescription({type:'answer',sdp:m.sdp})}catch(e){}}
+function leaveVoice(){Object.keys(peers).forEach(drop);mic?.getTracks().forEach(t=>t.stop());mic=null;micOn=false;if(soc&&db)db.doc('rooms/'+soc+'/v/'+me).delete().catch(()=>{})}
+function socialStop(){if(!soc)return;leaveVoice();soc=null;msgs=[];vlist={};unread=0;chatOpen=false;const r=dom('social');if(r)r.innerHTML='';document.body?.classList?.remove('room')}
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-s]');if(!b)return;const a=b.dataset.s;
+ if(a==='open'){chatOpen=true;unread=0}else if(a==='close')chatOpen=false;
+ else if(a==='sound'){muted=!muted;store.set('muted',muted)}
+ else if(a==='say')say(b.dataset.t);else if(a==='send'){const i=document.getElementById('chatin');say(i.value);i.value=''}
+ else if(a==='mic'){if(!mic)return joinVoice();micOn=!micOn;mic.getAudioTracks().forEach(t=>t.enabled=micOn)}
+ else if(a==='deaf'){deaf=!deaf;Object.values(audios).forEach(x=>x.muted=deaf)}
+ else if(a==='leave')leaveVoice();
+ drawSocial()});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='chatin'){say(e.target.value);e.target.value=''}});
 /* events */
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset.notes){store.set('notes',t.value);return}if(t.dataset.lim){limits[t.dataset.lim]=t.value;store.set('limits',limits);return}if(t.dataset.pick){S.pool[t.dataset.pick].on=t.checked;keepPool();document.getElementById('cnt').textContent=S.pool.filter(p=>p.on).length;return}if(t.id){ui[t.id]=t.value;if(t.id==='flt')render()}});
 function keepPool(){if(S&&S.mode==='gpl')store.set('gplPool',S.pool)}
-function leave(){unsub.forEach(u=>u());unsub=[];clearTimeout(nextT);S=null;host=false;players={};done={};netMsg='';seen='';ui={};tab='auction';card=null;view='home'}
+function leave(){socialStop();unsub.forEach(u=>u());unsub=[];clearTimeout(nextT);S=null;host=false;players={};done={};netMsg='';seen='';ui={};tab='auction';card=null;view='home'}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v;
  if(b.closest('label'))e.preventDefault();
  if(a==='home')leave();
+ else if(a==='len')S.len=+v;
+ else if(a==='raise'){const [id,d]=v.split('|'),amt=(S.bid?S.bid.amt:S.cfg.base)+ +d;return intent(id,{type:'bid',amt})}
  else if(a==='mega')S.mega=!!v;
  else if(a==='rett')S.retOn=!S.retOn;
  else if(a==='tab')tab=v;
@@ -317,13 +414,13 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  else if(a==='card'){await shareCard();return}
  else if(a==='save'){try{await dl.save({filename:'auction-teams.png',data:card})}catch(x){}return}
  else if(a==='closecard'){card=null}
- else if(a==='new'){leave();host=true;view='setup';S={mode:v,multi:!!db,phase:'lobby',teams:[],pool:v==='ipl'?IPLPOOL.map(p=>({...p,on:true})):store.get('gplPool',[])}}
+ else if(a==='new'){leave();host=true;view='setup';S={mode:v,multi:!!db,phase:'lobby',len:v==='ipl'?30:0,teams:[],pool:v==='ipl'?IPLPOOL.map(p=>({...p,on:true})):store.get('gplPool',[])}}
  else if(a==='multi')S.multi=!!v;
  else if(a==='all')S.pool.forEach(p=>{if(!ui.flt||p.t===ui.flt)p.on=!!v});
  else if(a==='delp'){S.pool.splice(+v,1);keepPool()}
  else if(a==='addp'){const num=k=>ui[k]===''||ui[k]==null?null:Math.min(100,Math.max(0,+ui[k]));const has=['bt','bw','f'].some(k=>num(k)!=null);
   String(val('pn','')).split(',').map(s=>s.trim().slice(0,40)).filter(Boolean).forEach(n=>S.pool.push({n,on:true,r:val('role',''),pos:2,...(has?{bt:num('bt')||0,bw:num('bw')||0,f:num('f')||0}:{})}));ui.pn='';keepPool()}
- else if(a==='lobby'){const ipl=S.mode==='ipl';const purse=+val('purse',ipl?120:1000)*(ipl?100:1),base=+val('base',ipl?50:20),timer=+val('timer',10),max=+val('max',ipl?25:15);
+ else if(a==='lobby'){const ipl=S.mode==='ipl';const purse=+val('purse',ipl?120:1000)*(ipl?100:1),base=+val('base',ipl?50:20),timer=+val('timer',8),max=+val('max',ipl?25:15);
   if(!S.pool.some(p=>p.on)||!(purse>0&&base>0&&base<=purse&&timer>=3&&max>=1)){netMsg='Select players, and check purse, base price, clock (3 or more) and maximum players.';return render()}
   const sl=String(val('slabs','18,14,11,18,14')).split(',').map(x=>Math.round(+x*100));while(sl.length<5)sl.push(sl[sl.length-1]);
   if(sl.some(x=>!(x>=0))){netMsg='Retention prices must be numbers separated by commas.';return render()}
@@ -334,8 +431,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  else if(a==='delt'){const t=team(v);if(t.uid&&t.uid!==me&&db)db.doc('rooms/'+code+'/p/'+t.uid).delete().catch(()=>{});removeTeam(v);return commit()}
  else if(a==='start'){const kept=new Set();S.teams.forEach(t=>{const r=S.cfg.ret?t.ret||[]:[];t.players=r.map((i,k)=>{kept.add(i);return {i,price:S.cfg.slabs[k],ret:true}});t.purse=S.cfg.purse-t.players.reduce((x,p)=>x+p.price,0)});
   const q=S.pool.map((p,i)=>p.on&&!kept.has(i)?i:-1).filter(i=>i>=0);if(!q.length){netMsg='No players left to auction.';return render()}
-  Object.assign(S,{queue:bySet(q),pos:0,round:1,unsold:[],log:[],brk:false,id:rid(),date:Date.now()});return startLot()}
- else if(a==='join'){await ready;const c=String(val('jc','')).trim();joinName=String(val('jn','')).trim().slice(0,24);if(!db||!/^\d{4}$/.test(c)||!joinName){netMsg='Enter your name and the 4-digit code.';return render()}return join(c)}
+  const picked=shortList(q,S.len);
+  Object.assign(S,{queue:bySet(picked),pos:0,round:1,unsold:[],log:[],brk:false,id:rid(),date:Date.now()});return startLot()}
+ else if(a==='join'){await ready;const c=String(val('jc','')).trim();joinName=String(val('jn','')).trim().slice(0,24);if(!db||!/^\d{4}$/.test(c)||!joinName){netMsg='Enter your name and the 4-digit code.';return render()}store.set('name',joinName);return join(c)}
  else if(a==='resume'){const l=store.get('live');S=l.S;code=l.code;host=true;view='game';netMsg='';S.paused=false;deadline=Date.now()+(S.phase==='break'?S.remain:S.cfg.timer*1000);if(S.multi&&db)watchPlayers();if(S.phase==='sold'){nextT=setTimeout(advance,800)}return commit()}
  else if(a==='hist')return loadHistory();
  else if(a==='bid')return intent(v,{type:'bid',amt:minBid()});
